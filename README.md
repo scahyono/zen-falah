@@ -1,2 +1,5 @@
 # zen-forward
-Instant calm, repair, and forward momentum or Low-friction calm to mend ties and move the needle
+
+Instant calm and forward momentum through a simple, focused intention timer.
+
+**Try the demo:** https://scahyono.github.io/zen-forward/
