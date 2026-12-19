@@ -230,13 +230,11 @@ async function syncTodayGoogleTasks() {
     const tasks = [];
     for (const taskList of taskLists) {
       const url = new URL(`https://tasks.googleapis.com/tasks/v1/lists/${encodeURIComponent(taskList.id)}/tasks`);
-      url.searchParams.set("dueMin", `${today}T00:00:00.000Z`);
-      url.searchParams.set("dueMax", `${today}T23:59:59.999Z`);
       url.searchParams.set("showCompleted", "false");
       url.searchParams.set("showDeleted", "false");
       url.searchParams.set("showHidden", "false");
       const taskItems = await listAllGooglePages(url);
-      tasks.push(...taskItems.map((task) => ({
+      tasks.push(...taskItems.filter((task) => task.status !== "completed").map((task) => ({
         id: `google:${taskList.id}:${task.id}`,
         taskListId: taskList.id,
         text: task.title || "Untitled task",
