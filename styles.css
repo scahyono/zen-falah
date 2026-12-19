@@ -287,13 +287,9 @@ h1, h2, p { margin-top: 0; }
 .input-hint { margin: 9px 0 20px; color: #999c92; font-size: 10px; line-height: 1.5; }
 .dialog-submit { width: 100%; justify-content: space-between; padding-inline: 16px; }
 .dialog-submit span:last-child { font-size: 16px; }
-.tasks-status { margin: -8px 0 18px; color: var(--muted); font-size: 12px; line-height: 1.65; }
-.tasks-list { max-height: 42vh; margin: 0 0 18px; padding: 0; overflow-y: auto; list-style: none; }
-.tasks-list:empty { display: none; }
-.tasks-list li { padding: 12px 13px; border: 1px solid #eeeee7; border-radius: 8px; color: #4a5048; font-size: 13px; }
-.tasks-list li + li { margin-top: 7px; }
-.tasks-list-count { display: block; margin-top: 4px; color: #999c92; font-size: 10px; }
+.tasks-status { margin: -8px 0 20px; color: var(--muted); font-size: 12px; line-height: 1.65; }
 .tasks-dialog-card .dialog-submit:disabled { cursor: wait; opacity: .68; }
+.saved-intention-tag { flex: 0 0 auto; color: #8e9588; font-size: 9px; font-weight: 600; letter-spacing: .04em; }
 .notice { position: fixed; right: 22px; bottom: 20px; z-index: 5; max-width: min(360px, calc(100vw - 32px)); padding: 11px 15px; transform: translateY(12px); border: 1px solid #e2e4da; border-radius: 9px; background: #fffefa; box-shadow: 0 8px 30px rgba(35, 43, 35, .1); color: #4d554c; font-size: 12px; opacity: 0; pointer-events: none; transition: opacity .2s ease, transform .2s ease; }
 .notice.is-visible { transform: translateY(0); opacity: 1; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }

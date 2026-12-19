@@ -10,9 +10,10 @@ const tasksConnect = document.querySelector("#tasks-connect");
 const tasksDialog = document.querySelector("#tasks-dialog");
 const tasksAuthorize = document.querySelector("#tasks-authorize");
 const tasksStatus = document.querySelector("#tasks-status");
-const tasksList = document.querySelector("#tasks-list");
 const GOOGLE_CLIENT_ID = "831114780318-ni18da68o1qg5p62o8mu0b8l85468r9p.apps.googleusercontent.com";
 const GOOGLE_TASKS_SCOPE = "https://www.googleapis.com/auth/tasks.readonly";
+const TASKS_DB_NAME = "stillpoint-google-tasks";
+const TASKS_STORE_NAME = "dailyTasks";
 const afrobeatLoop = {
   bpm: 100,
   steps: 16,
@@ -55,6 +56,7 @@ let musicLoopTimer = null;
 let googleTokenClient = null;
 let googleTasksAccessToken = null;
 let googleIdentityScriptPromise = null;
+let todayGoogleTasks = [];
 
 function saveState() {
   try {
@@ -75,6 +77,78 @@ function setTasksStatus(message) {
   tasksStatus.textContent = message;
 }
 
+function getLocalDateKey(date = new Date()) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function openTasksDatabase() {
+  if (!("indexedDB" in window)) {
+    return Promise.reject(new Error("This browser does not support local task storage."));
+  }
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(TASKS_DB_NAME, 1);
+    request.onupgradeneeded = () => {
+      if (!request.result.objectStoreNames.contains(TASKS_STORE_NAME)) {
+        request.result.createObjectStore(TASKS_STORE_NAME, { keyPath: "key" });
+      }
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error("Could not open local task storage."));
+    request.onblocked = () => reject(new Error("Local task storage is blocked by another tab. Close other Stillpoint tabs and try again."));
+  });
+}
+
+async function getCachedTodayTasks() {
+  const db = await openTasksDatabase();
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction(TASKS_STORE_NAME, "readonly");
+    const request = transaction.objectStore(TASKS_STORE_NAME).getAll();
+    request.onsuccess = () => resolve(request.result.filter((task) => task.dueDate === getLocalDateKey()));
+    request.onerror = () => reject(request.error || new Error("Could not read cached tasks."));
+    transaction.oncomplete = () => db.close();
+    transaction.onerror = () => {
+      db.close();
+      reject(transaction.error || new Error("Could not read cached tasks."));
+    };
+  });
+}
+
+async function cacheTodayTasks(tasks, dateKey) {
+  const db = await openTasksDatabase();
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction(TASKS_STORE_NAME, "readwrite");
+    const store = transaction.objectStore(TASKS_STORE_NAME);
+    store.clear();
+    tasks.forEach((task) => {
+      store.put({ ...task, dueDate: dateKey, key: `${dateKey}:${task.taskListId}:${task.id}` });
+    });
+    transaction.oncomplete = () => {
+      db.close();
+      resolve();
+    };
+    transaction.onerror = () => {
+      db.close();
+      reject(transaction.error || new Error("Could not cache today’s tasks."));
+    };
+    transaction.onabort = () => {
+      db.close();
+      reject(transaction.error || new Error("Could not cache today’s tasks."));
+    };
+  });
+}
+
+function showCachedTodayTasks() {
+  getCachedTodayTasks().then((tasks) => {
+    todayGoogleTasks = tasks;
+    if (!state.active) renderHome();
+  }).catch((error) => {
+    showNotice(error.message);
+  });
+}
+
 function handleGoogleTokenResponse(response) {
   tasksAuthorize.disabled = false;
   tasksAuthorize.querySelector("span").textContent = "Connect Google Tasks";
@@ -85,8 +159,8 @@ function handleGoogleTokenResponse(response) {
   }
 
   googleTasksAccessToken = response.access_token;
-  setTasksStatus("Loading your task lists…");
-  loadGoogleTaskLists();
+  setTasksStatus("Syncing today’s tasks…");
+  syncTodayGoogleTasks();
 }
 
 function loadGoogleIdentityServices() {
@@ -123,49 +197,73 @@ function loadGoogleIdentityServices() {
   return googleIdentityScriptPromise;
 }
 
-async function loadGoogleTaskLists() {
-  const taskLists = [];
+async function listAllGooglePages(url) {
+  const items = [];
   let pageToken;
 
-  try {
-    do {
-      const url = new URL("https://tasks.googleapis.com/tasks/v1/users/@me/lists");
-      url.searchParams.set("maxResults", "100");
-      if (pageToken) url.searchParams.set("pageToken", pageToken);
+  do {
+    const pageUrl = new URL(url);
+    pageUrl.searchParams.set("maxResults", "100");
+    if (pageToken) pageUrl.searchParams.set("pageToken", pageToken);
 
-      const response = await fetch(url, {
-        headers: { Authorization: `Bearer ${googleTasksAccessToken}` },
-      });
-      const result = await response.json();
-      if (!response.ok) {
-        if (response.status === 401) googleTasksAccessToken = null;
-        throw new Error(result.error?.message || "Google Tasks could not return your task lists.");
-      }
-      taskLists.push(...(result.items || []));
-      pageToken = result.nextPageToken;
-    } while (pageToken);
-
-    tasksList.replaceChildren();
-    if (taskLists.length === 0) {
-      setTasksStatus("Your Google account doesn’t have any task lists yet.");
-      return;
-    }
-
-    taskLists.forEach((taskList) => {
-      const item = document.createElement("li");
-      item.textContent = taskList.title || "Untitled task list";
-      tasksList.append(item);
+    const response = await fetch(pageUrl, {
+      headers: { Authorization: `Bearer ${googleTasksAccessToken}` },
     });
-    setTasksStatus(`Found ${taskLists.length} task ${taskLists.length === 1 ? "list" : "lists"} in your Google account.`);
+    const result = await response.json();
+    if (!response.ok) {
+      if (response.status === 401) googleTasksAccessToken = null;
+      throw new Error(result.error?.message || "Google Tasks could not return today’s tasks.");
+    }
+    items.push(...(result.items || []));
+    pageToken = result.nextPageToken;
+  } while (pageToken);
+  return items;
+}
+
+async function syncTodayGoogleTasks() {
+  const today = getLocalDateKey();
+  tasksAuthorize.disabled = true;
+  tasksAuthorize.querySelector("span").textContent = "Syncing…";
+
+  try {
+    const taskLists = await listAllGooglePages("https://tasks.googleapis.com/tasks/v1/users/@me/lists");
+    const tasks = [];
+    for (const taskList of taskLists) {
+      const url = new URL(`https://tasks.googleapis.com/tasks/v1/lists/${encodeURIComponent(taskList.id)}/tasks`);
+      url.searchParams.set("dueMin", `${today}T00:00:00.000Z`);
+      url.searchParams.set("dueMax", `${today}T23:59:59.999Z`);
+      url.searchParams.set("showCompleted", "false");
+      url.searchParams.set("showDeleted", "false");
+      url.searchParams.set("showHidden", "false");
+      const taskItems = await listAllGooglePages(url);
+      tasks.push(...taskItems.map((task) => ({
+        id: `google:${taskList.id}:${task.id}`,
+        taskListId: taskList.id,
+        text: task.title || "Untitled task",
+        notes: task.notes || "",
+        dueDate: task.due?.slice(0, 10),
+        googleTask: true,
+      })));
+    }
+    const tasksForToday = tasks.filter((task) => task.dueDate === today);
+    await cacheTodayTasks(tasksForToday, today);
+    todayGoogleTasks = tasksForToday;
+    if (!state.active) renderHome();
+    setTasksStatus(tasksForToday.length
+      ? `Synced ${tasksForToday.length} task${tasksForToday.length === 1 ? "" : "s"} due today. Find them under “Choose a saved intention”.`
+      : "No unfinished tasks are due today.");
+    tasksAuthorize.querySelector("span").textContent = "Sync today’s tasks";
   } catch (error) {
     setTasksStatus(`${error.message} Reconnect and try again.`);
+    tasksAuthorize.querySelector("span").textContent = "Retry sync";
+  } finally {
+    tasksAuthorize.disabled = false;
   }
 }
 
 tasksConnect.addEventListener("click", () => {
   tasksDialog.showModal();
-  tasksList.replaceChildren();
-  setTasksStatus("Connect your Google account to view its task lists. Stillpoint only requests read access.");
+  setTasksStatus("Sync today’s due tasks to add them to your saved intentions. Task titles are cached in this browser; Google tokens are not.");
 });
 
 tasksAuthorize.addEventListener("click", () => {
@@ -173,7 +271,7 @@ tasksAuthorize.addEventListener("click", () => {
   tasksAuthorize.disabled = true;
   tasksAuthorize.querySelector("span").textContent = "Connecting…";
   setTasksStatus("Waiting for Google authorization…");
-  googleTokenClient.requestAccessToken({ prompt: googleTasksAccessToken ? "" : "consent" });
+  googleTokenClient.requestAccessToken();
 });
 
 tasksDialog.addEventListener("click", (event) => {
@@ -181,6 +279,7 @@ tasksDialog.addEventListener("click", (event) => {
 });
 
 loadGoogleIdentityServices();
+showCachedTodayTasks();
 
 function showWakeLockFallback() {
   if (wakeLockNoticeShown) return;
@@ -391,7 +490,8 @@ function completedToday() {
 }
 
 function renderHome() {
-  const hasSaved = state.intentions.length > 0;
+  const savedIntentions = [...state.intentions, ...todayGoogleTasks];
+  const hasSaved = savedIntentions.length > 0;
   app.innerHTML = `
     <section class="welcome">
       <div class="eyebrow">Pause. Breathe. Begin.</div>
@@ -414,9 +514,9 @@ function renderHome() {
       <div class="saved-list" hidden>
         <p class="saved-list-title">Your saved intentions</p>
         ${hasSaved
-          ? `<div class="saved-options">${state.intentions.slice().reverse().map((item) => `
+          ? `<div class="saved-options">${savedIntentions.slice().reverse().map((item) => `
               <button class="saved-intention" type="button" data-action="start-saved" data-id="${escapeHTML(item.id)}">
-                <span class="saved-intention-label">${escapeHTML(item.text)}</span><span class="saved-intention-arrow" aria-hidden="true">↗</span>
+                <span class="saved-intention-label">${escapeHTML(item.text)}</span>${item.googleTask ? '<span class="saved-intention-tag">TODAY</span>' : ""}<span class="saved-intention-arrow" aria-hidden="true">↗</span>
               </button>`).join("")}</div>`
           : '<p class="empty-list">Nothing saved just yet. Set your first intention and it will be here next time.</p>'}
       </div>
@@ -511,7 +611,7 @@ app.addEventListener("click", (event) => {
       break;
     }
     case "start-saved": {
-      const saved = state.intentions.find((item) => item.id === button.dataset.id);
+      const saved = [...state.intentions, ...todayGoogleTasks].find((item) => item.id === button.dataset.id);
       if (saved) startIntention(saved.text, saved.id);
       break;
     }
