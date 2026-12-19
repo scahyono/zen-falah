@@ -5,6 +5,13 @@ const dialog = document.querySelector("#intention-dialog");
 const form = document.querySelector("#intention-form");
 const input = document.querySelector("#intention-input");
 const notice = document.querySelector("#notice");
+const musicToggle = document.querySelector("#music-toggle");
+const chordProgression = [
+  [130.81, 196.00, 261.63, 329.63],
+  [110.00, 164.81, 220.00, 261.63],
+  [87.31, 130.81, 174.61, 220.00],
+  [98.00, 146.83, 196.00, 220.00],
+];
 
 function loadState() {
   try {
@@ -25,6 +32,9 @@ let noticeTimeout;
 let wakeLockSentinel = null;
 let wakeLockRequest = null;
 let wakeLockNoticeShown = false;
+let audioContext = null;
+let musicNodes = [];
+let musicProgressionTimer = null;
 
 function saveState() {
   try {
@@ -82,6 +92,92 @@ function releaseScreenWakeLock() {
     sentinel.release().catch(() => showNotice("The screen wake lock could not be released."));
   }
 }
+
+function updateMusicButton(isPlaying) {
+  musicToggle.setAttribute("aria-pressed", String(isPlaying));
+  musicToggle.setAttribute("aria-label", isPlaying ? "Stop chill music" : "Play chill music");
+  musicToggle.title = isPlaying ? "Stop chill music" : "Play chill music";
+  musicToggle.innerHTML = `<span aria-hidden="true">${isPlaying ? "🔇" : "🎵"}</span>`;
+}
+
+async function startChillMusic() {
+  const AudioContext = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContext) {
+    showNotice("This browser does not support background music.");
+    return;
+  }
+
+  try {
+    const context = new AudioContext();
+    audioContext = context;
+    await context.resume();
+
+    const master = context.createGain();
+    master.gain.setValueAtTime(0, context.currentTime);
+    master.gain.setTargetAtTime(0.065, context.currentTime, 2.5);
+    master.connect(context.destination);
+    musicNodes = [master];
+
+    const voices = chordProgression[0].map((frequency, index) => {
+      const oscillator = context.createOscillator();
+      const voiceGain = context.createGain();
+      oscillator.type = "sine";
+      oscillator.frequency.value = frequency;
+      voiceGain.gain.value = [0.42, 0.26, 0.16, 0.1][index];
+      oscillator.connect(voiceGain);
+      voiceGain.connect(master);
+      oscillator.start();
+      musicNodes.push(oscillator, voiceGain);
+      return oscillator;
+    });
+
+    let chordIndex = 0;
+    musicProgressionTimer = setInterval(() => {
+      chordIndex = (chordIndex + 1) % chordProgression.length;
+      chordProgression[chordIndex].forEach((frequency, index) => {
+        voices[index].frequency.setTargetAtTime(frequency, context.currentTime, 3);
+      });
+    }, 12000);
+    updateMusicButton(true);
+  } catch {
+    stopChillMusic();
+    showNotice("Chill music could not start. Try again from the play button.");
+  }
+}
+
+function stopChillMusic() {
+  clearInterval(musicProgressionTimer);
+  musicProgressionTimer = null;
+
+  const context = audioContext;
+  const nodes = musicNodes;
+  audioContext = null;
+  musicNodes = [];
+  updateMusicButton(false);
+  if (!context) return;
+
+  const master = nodes[0];
+  if (master && context.state !== "closed") {
+    master.gain.setTargetAtTime(0, context.currentTime, 0.25);
+    setTimeout(() => {
+      nodes.slice(1).forEach((node) => {
+        try {
+          node.stop?.();
+        } catch {
+          // Oscillators may already have stopped.
+        }
+      });
+      if (context.state !== "closed") context.close().catch(() => showNotice("Chill music could not stop cleanly."));
+    }, 1000);
+  } else if (context.state !== "closed") {
+    context.close().catch(() => showNotice("Chill music could not stop cleanly."));
+  }
+}
+
+musicToggle.addEventListener("click", () => {
+  if (audioContext) stopChillMusic();
+  else startChillMusic();
+});
 
 function escapeHTML(value) {
   return value.replace(/[&<>"']/g, (character) => ({
