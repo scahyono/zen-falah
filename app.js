@@ -5,6 +5,23 @@ const dialog = document.querySelector("#intention-dialog");
 const form = document.querySelector("#intention-form");
 const input = document.querySelector("#intention-input");
 const notice = document.querySelector("#notice");
+const musicToggle = document.querySelector("#music-toggle");
+const afrobeatLoop = {
+  bpm: 100,
+  steps: 16,
+  kick: [0, 5, 8, 11, 14],
+  clap: [2, 6, 10, 14],
+  shaker: [1, 3, 5, 7, 9, 11, 13, 15],
+  bass: [
+    [0, 110], [3, 110], [6, 130.81], [8, 98], [11, 98], [14, 146.83],
+  ],
+  chords: [
+    [2, [220, 261.63, 329.63]],
+    [7, [220, 261.63, 329.63]],
+    [10, [196, 246.94, 293.66]],
+    [15, [196, 246.94, 293.66]],
+  ],
+};
 
 function loadState() {
   try {
@@ -25,6 +42,9 @@ let noticeTimeout;
 let wakeLockSentinel = null;
 let wakeLockRequest = null;
 let wakeLockNoticeShown = false;
+let audioContext = null;
+let musicNodes = [];
+let musicLoopTimer = null;
 
 function saveState() {
   try {
@@ -82,6 +102,152 @@ function releaseScreenWakeLock() {
     sentinel.release().catch(() => showNotice("The screen wake lock could not be released."));
   }
 }
+
+function updateMusicButton(isPlaying) {
+  musicToggle.setAttribute("aria-pressed", String(isPlaying));
+  musicToggle.setAttribute("aria-label", isPlaying ? "Stop the Afrobeat loop" : "Play the Afrobeat loop");
+  musicToggle.title = isPlaying ? "Stop the Afrobeat loop" : "Play the Afrobeat loop";
+  musicToggle.innerHTML = `<span aria-hidden="true">${isPlaying ? "⏹️" : "🎵"}</span>`;
+}
+
+function playTone(context, master, frequency, startAt, duration, peak, type = "sine") {
+  const oscillator = context.createOscillator();
+  const envelope = context.createGain();
+  oscillator.type = type;
+  oscillator.frequency.value = frequency;
+  envelope.gain.setValueAtTime(0.0001, startAt);
+  envelope.gain.exponentialRampToValueAtTime(peak, startAt + 0.012);
+  envelope.gain.exponentialRampToValueAtTime(0.0001, startAt + duration);
+  oscillator.connect(envelope);
+  envelope.connect(master);
+  oscillator.start(startAt);
+  oscillator.stop(startAt + duration + 0.01);
+}
+
+function playNoiseHit(context, master, noiseBuffer, startAt, cutoff, peak, duration) {
+  const source = context.createBufferSource();
+  const filter = context.createBiquadFilter();
+  const envelope = context.createGain();
+  source.buffer = noiseBuffer;
+  filter.type = "highpass";
+  filter.frequency.value = cutoff;
+  envelope.gain.setValueAtTime(peak, startAt);
+  envelope.gain.exponentialRampToValueAtTime(0.0001, startAt + duration);
+  source.connect(filter);
+  filter.connect(envelope);
+  envelope.connect(master);
+  source.start(startAt);
+  source.stop(startAt + duration + 0.01);
+}
+
+function playKick(context, master, startAt) {
+  const oscillator = context.createOscillator();
+  const envelope = context.createGain();
+  oscillator.type = "sine";
+  oscillator.frequency.setValueAtTime(125, startAt);
+  oscillator.frequency.exponentialRampToValueAtTime(48, startAt + 0.13);
+  envelope.gain.setValueAtTime(0.0001, startAt);
+  envelope.gain.exponentialRampToValueAtTime(0.75, startAt + 0.012);
+  envelope.gain.exponentialRampToValueAtTime(0.0001, startAt + 0.22);
+  oscillator.connect(envelope);
+  envelope.connect(master);
+  oscillator.start(startAt);
+  oscillator.stop(startAt + 0.24);
+}
+
+function createNoiseBuffer(context) {
+  const buffer = context.createBuffer(1, context.sampleRate, context.sampleRate);
+  const samples = buffer.getChannelData(0);
+  for (let index = 0; index < samples.length; index += 1) {
+    samples[index] = Math.random() * 2 - 1;
+  }
+  return buffer;
+}
+
+function playAfrobeatLoop(context, master, noiseBuffer) {
+  const stepDuration = 60 / afrobeatLoop.bpm / 2;
+  const loopStart = context.currentTime + 0.1;
+
+  afrobeatLoop.kick.forEach((step) => playKick(context, master, loopStart + step * stepDuration));
+  afrobeatLoop.clap.forEach((step) => {
+    playNoiseHit(context, master, noiseBuffer, loopStart + step * stepDuration, 1200, 0.26, 0.14);
+  });
+  afrobeatLoop.shaker.forEach((step) => {
+    playNoiseHit(context, master, noiseBuffer, loopStart + step * stepDuration, 6500, 0.09, 0.045);
+  });
+  afrobeatLoop.bass.forEach(([step, frequency]) => {
+    playTone(context, master, frequency, loopStart + step * stepDuration, 0.25, 0.46, "triangle");
+  });
+  afrobeatLoop.chords.forEach(([step, frequencies]) => {
+    frequencies.forEach((frequency) => {
+      playTone(context, master, frequency, loopStart + step * stepDuration, 0.18, 0.12, "triangle");
+    });
+  });
+}
+
+async function startChillMusic() {
+  const AudioContext = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContext) {
+    showNotice("This browser does not support background music.");
+    return;
+  }
+
+  try {
+    const context = new AudioContext();
+    audioContext = context;
+    await context.resume();
+
+    const master = context.createGain();
+    master.gain.setValueAtTime(0, context.currentTime);
+    master.gain.setTargetAtTime(0.15, context.currentTime, 2.5);
+    master.connect(context.destination);
+    musicNodes = [master];
+
+    const noiseBuffer = createNoiseBuffer(context);
+    const loopDuration = afrobeatLoop.steps * (60 / afrobeatLoop.bpm / 2);
+    playAfrobeatLoop(context, master, noiseBuffer);
+    musicLoopTimer = setInterval(() => playAfrobeatLoop(context, master, noiseBuffer), loopDuration * 1000);
+    updateMusicButton(true);
+    showNotice("Playing an original, syncopated Afrobeat-inspired loop.");
+  } catch {
+    stopChillMusic();
+    showNotice("Chill music could not start. Try again from the play button.");
+  }
+}
+
+function stopChillMusic() {
+  clearInterval(musicLoopTimer);
+  musicLoopTimer = null;
+
+  const context = audioContext;
+  const nodes = musicNodes;
+  audioContext = null;
+  musicNodes = [];
+  updateMusicButton(false);
+  if (!context) return;
+
+  const master = nodes[0];
+  if (master && context.state !== "closed") {
+    master.gain.setTargetAtTime(0, context.currentTime, 0.25);
+    setTimeout(() => {
+      nodes.slice(1).forEach((node) => {
+        try {
+          node.stop?.();
+        } catch {
+          // Oscillators may already have stopped.
+        }
+      });
+      if (context.state !== "closed") context.close().catch(() => showNotice("Chill music could not stop cleanly."));
+    }, 1000);
+  } else if (context.state !== "closed") {
+    context.close().catch(() => showNotice("Chill music could not stop cleanly."));
+  }
+}
+
+musicToggle.addEventListener("click", () => {
+  if (audioContext) stopChillMusic();
+  else startChillMusic();
+});
 
 function escapeHTML(value) {
   return value.replace(/[&<>"']/g, (character) => ({
