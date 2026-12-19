@@ -22,6 +22,9 @@ function loadState() {
 
 let state = loadState();
 let noticeTimeout;
+let wakeLockSentinel = null;
+let wakeLockRequest = null;
+let wakeLockNoticeShown = false;
 
 function saveState() {
   try {
@@ -36,6 +39,48 @@ function showNotice(message) {
   notice.classList.add("is-visible");
   clearTimeout(noticeTimeout);
   noticeTimeout = setTimeout(() => notice.classList.remove("is-visible"), 3600);
+}
+
+function showWakeLockFallback() {
+  if (wakeLockNoticeShown) return;
+  wakeLockNoticeShown = true;
+  showNotice("This browser can’t keep the screen awake. Adjust your device’s screen timeout to keep focusing.");
+}
+
+function requestScreenWakeLock() {
+  if (!state.active || document.visibilityState !== "visible") return Promise.resolve();
+  if (!("wakeLock" in navigator)) {
+    showWakeLockFallback();
+    return Promise.resolve();
+  }
+  if (wakeLockSentinel && !wakeLockSentinel.released) return Promise.resolve();
+  if (wakeLockRequest) return wakeLockRequest;
+
+  wakeLockRequest = navigator.wakeLock.request("screen")
+    .then((sentinel) => {
+      if (!state.active || document.visibilityState !== "visible") {
+        return sentinel.release();
+      }
+      wakeLockSentinel = sentinel;
+      sentinel.addEventListener("release", () => {
+        if (wakeLockSentinel === sentinel) wakeLockSentinel = null;
+        if (state.active && document.visibilityState === "visible") requestScreenWakeLock();
+      }, { once: true });
+    })
+    .catch(showWakeLockFallback)
+    .finally(() => {
+      wakeLockRequest = null;
+    });
+
+  return wakeLockRequest;
+}
+
+function releaseScreenWakeLock() {
+  const sentinel = wakeLockSentinel;
+  wakeLockSentinel = null;
+  if (sentinel && !sentinel.released) {
+    sentinel.release().catch(() => showNotice("The screen wake lock could not be released."));
+  }
 }
 
 function escapeHTML(value) {
@@ -115,7 +160,7 @@ function renderActive() {
         </button>
         <button class="button button-quiet" type="button" data-action="reset">Reset</button>
       </div>
-      <p class="active-note">Take all the time you need. You’re right where you need to be.</p>
+      <p class="active-note">${"wakeLock" in navigator ? "Your screen will stay awake while you focus." : "Take all the time you need. You’re right where you need to be."}</p>
     </section>
   `;
   updateTimer();
@@ -146,6 +191,7 @@ function startIntention(text, existingId) {
   state.active = { id, text: intention, startedAt: Date.now() };
   saveState();
   renderActive();
+  requestScreenWakeLock();
 }
 
 function completeIntention() {
@@ -157,6 +203,7 @@ function completeIntention() {
     durationMs: Date.now() - state.active.startedAt,
   });
   state.active = null;
+  releaseScreenWakeLock();
   saveState();
   renderHome();
   showNotice("Intention complete. Thank yourself for showing up.");
@@ -186,6 +233,7 @@ app.addEventListener("click", (event) => {
       break;
     case "reset":
       state.active = null;
+      releaseScreenWakeLock();
       saveState();
       renderHome();
       showNotice("Timer reset. Choose another intention whenever you’re ready.");
@@ -211,9 +259,15 @@ dialog.addEventListener("click", (event) => {
 
 dialog.addEventListener("close", () => form.reset());
 
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && state.active) requestScreenWakeLock();
+  else if (document.visibilityState !== "visible") releaseScreenWakeLock();
+});
+
 if (state.active) renderActive();
 else renderHome();
 setInterval(updateTimer, 1000);
+if (state.active) requestScreenWakeLock();
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
