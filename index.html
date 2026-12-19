@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f4ef">
+    <meta name="description" content="A gentle space to choose one intention and give it your full attention.">
+    <link rel="icon" href="./icon.svg" type="image/svg+xml">
+    <link rel="manifest" href="./manifest.webmanifest">
+    <link rel="stylesheet" href="./styles.css">
+    <title>Stillpoint — Make room for one thing</title>
+  </head>
+  <body>
+    <div class="page-shell">
+      <header class="topbar">
+        <a class="brand" href="/" aria-label="Stillpoint home">
+          <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span>
+          <span>stillpoint</span>
+        </a>
+        <span class="topbar-note">A little space to focus</span>
+      </header>
+
+      <main id="app" class="main-content" aria-live="polite"></main>
+
+      <footer class="footer">
+        <span class="footer-dot" aria-hidden="true"></span>
+        <span>There is only this moment.</span>
+      </footer>
+    </div>
+
+    <dialog id="intention-dialog" class="intention-dialog" aria-labelledby="dialog-title">
+      <form id="intention-form" class="dialog-card">
+        <button class="dialog-close" type="button" aria-label="Close dialog" data-close-dialog>×</button>
+        <div class="eyebrow">A moment for what matters</div>
+        <h2 id="dialog-title">What would you like to focus on?</h2>
+        <label class="sr-only" for="intention-input">Your intention</label>
+        <input id="intention-input" name="intention" maxlength="120" placeholder="e.g. Write the first page" autocomplete="off" required>
+        <p class="input-hint">Keep it simple. You can only focus on one thing at a time.</p>
+        <button class="button button-primary dialog-submit" type="submit">
+          <span>Begin focusing</span><span aria-hidden="true">↗</span>
+        </button>
+      </form>
+    </dialog>
+
+    <div id="notice" class="notice" role="status" aria-live="polite"></div>
+    <script src="./app.js" defer></script>
+  </body>
+</html>
