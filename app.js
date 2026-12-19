@@ -97,7 +97,7 @@ function updateMusicButton(isPlaying) {
   musicToggle.setAttribute("aria-pressed", String(isPlaying));
   musicToggle.setAttribute("aria-label", isPlaying ? "Stop chill music" : "Play chill music");
   musicToggle.title = isPlaying ? "Stop chill music" : "Play chill music";
-  musicToggle.innerHTML = `<span aria-hidden="true">${isPlaying ? "🔇" : "🎵"}</span>`;
+  musicToggle.innerHTML = `<span aria-hidden="true">${isPlaying ? "⏹️" : "🎵"}</span>`;
 }
 
 async function startChillMusic() {
@@ -114,7 +114,7 @@ async function startChillMusic() {
 
     const master = context.createGain();
     master.gain.setValueAtTime(0, context.currentTime);
-    master.gain.setTargetAtTime(0.065, context.currentTime, 2.5);
+    master.gain.setTargetAtTime(0.15, context.currentTime, 2.5);
     master.connect(context.destination);
     musicNodes = [master];
 
@@ -139,6 +139,7 @@ async function startChillMusic() {
       });
     }, 12000);
     updateMusicButton(true);
+    showNotice("Chill music is playing. Tap again to stop.");
   } catch {
     stopChillMusic();
     showNotice("Chill music could not start. Try again from the play button.");
