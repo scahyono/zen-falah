@@ -1,4 +1,4 @@
-const CACHE_NAME = "stillpoint-static-v2";
+const CACHE_NAME = "stillpoint-static-v3";
 const APP_SHELL = [
   "./",
   "./index.html",

@@ -12,6 +12,14 @@ const chordProgression = [
   [87.31, 130.81, 174.61, 220.00],
   [98.00, 146.83, 196.00, 220.00],
 ];
+const lullabyMelody = [
+  [261.63, 1], [261.63, 1], [392.00, 1], [392.00, 1], [440.00, 1], [440.00, 1], [392.00, 2],
+  [349.23, 1], [349.23, 1], [329.63, 1], [329.63, 1], [293.66, 1], [293.66, 1], [261.63, 2],
+  [392.00, 1], [392.00, 1], [349.23, 1], [349.23, 1], [329.63, 1], [329.63, 1], [293.66, 2],
+  [392.00, 1], [392.00, 1], [349.23, 1], [349.23, 1], [329.63, 1], [329.63, 1], [293.66, 2],
+  [261.63, 1], [261.63, 1], [392.00, 1], [392.00, 1], [440.00, 1], [440.00, 1], [392.00, 2],
+  [349.23, 1], [349.23, 1], [329.63, 1], [329.63, 1], [293.66, 1], [293.66, 1], [261.63, 2],
+];
 
 function loadState() {
   try {
@@ -35,6 +43,7 @@ let wakeLockNoticeShown = false;
 let audioContext = null;
 let musicNodes = [];
 let musicProgressionTimer = null;
+let musicMelodyTimer = null;
 
 function saveState() {
   try {
@@ -95,9 +104,30 @@ function releaseScreenWakeLock() {
 
 function updateMusicButton(isPlaying) {
   musicToggle.setAttribute("aria-pressed", String(isPlaying));
-  musicToggle.setAttribute("aria-label", isPlaying ? "Stop chill music" : "Play chill music");
-  musicToggle.title = isPlaying ? "Stop chill music" : "Play chill music";
+  musicToggle.setAttribute("aria-label", isPlaying ? "Stop Twinkle, Twinkle, Little Star" : "Play Twinkle, Twinkle, Little Star");
+  musicToggle.title = isPlaying ? "Stop Twinkle, Twinkle, Little Star" : "Play Twinkle, Twinkle, Little Star";
   musicToggle.innerHTML = `<span aria-hidden="true">${isPlaying ? "⏹️" : "🎵"}</span>`;
+}
+
+function playLullabyPhrase(context, master) {
+  const beat = 60 / 80;
+  let noteStart = context.currentTime + 0.1;
+
+  lullabyMelody.forEach(([frequency, beats]) => {
+    const duration = beat * beats;
+    const oscillator = context.createOscillator();
+    const envelope = context.createGain();
+    oscillator.type = "sine";
+    oscillator.frequency.value = frequency;
+    envelope.gain.setValueAtTime(0.0001, noteStart);
+    envelope.gain.exponentialRampToValueAtTime(0.34, noteStart + 0.04);
+    envelope.gain.exponentialRampToValueAtTime(0.0001, noteStart + duration * 0.9);
+    oscillator.connect(envelope);
+    envelope.connect(master);
+    oscillator.start(noteStart);
+    oscillator.stop(noteStart + duration);
+    noteStart += duration;
+  });
 }
 
 async function startChillMusic() {
@@ -138,8 +168,11 @@ async function startChillMusic() {
         voices[index].frequency.setTargetAtTime(frequency, context.currentTime, 3);
       });
     }, 12000);
+    const phraseDuration = lullabyMelody.reduce((duration, [, beats]) => duration + beats, 0) * (60 / 80);
+    playLullabyPhrase(context, master);
+    musicMelodyTimer = setInterval(() => playLullabyPhrase(context, master), phraseDuration * 1000);
     updateMusicButton(true);
-    showNotice("Chill music is playing. Tap again to stop.");
+    showNotice("Playing the gentle, familiar tune of Twinkle, Twinkle, Little Star.");
   } catch {
     stopChillMusic();
     showNotice("Chill music could not start. Try again from the play button.");
@@ -149,6 +182,8 @@ async function startChillMusic() {
 function stopChillMusic() {
   clearInterval(musicProgressionTimer);
   musicProgressionTimer = null;
+  clearInterval(musicMelodyTimer);
+  musicMelodyTimer = null;
 
   const context = audioContext;
   const nodes = musicNodes;
