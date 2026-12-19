@@ -6,6 +6,13 @@ const form = document.querySelector("#intention-form");
 const input = document.querySelector("#intention-input");
 const notice = document.querySelector("#notice");
 const musicToggle = document.querySelector("#music-toggle");
+const tasksConnect = document.querySelector("#tasks-connect");
+const tasksDialog = document.querySelector("#tasks-dialog");
+const tasksAuthorize = document.querySelector("#tasks-authorize");
+const tasksStatus = document.querySelector("#tasks-status");
+const tasksList = document.querySelector("#tasks-list");
+const GOOGLE_CLIENT_ID = "831114780318-ni18da68o1qg5p62o8mu0b8l85468r9p.apps.googleusercontent.com";
+const GOOGLE_TASKS_SCOPE = "https://www.googleapis.com/auth/tasks.readonly";
 const afrobeatLoop = {
   bpm: 100,
   steps: 16,
@@ -45,6 +52,9 @@ let wakeLockNoticeShown = false;
 let audioContext = null;
 let musicNodes = [];
 let musicLoopTimer = null;
+let googleTokenClient = null;
+let googleTasksAccessToken = null;
+let googleIdentityScriptPromise = null;
 
 function saveState() {
   try {
@@ -60,6 +70,117 @@ function showNotice(message) {
   clearTimeout(noticeTimeout);
   noticeTimeout = setTimeout(() => notice.classList.remove("is-visible"), 3600);
 }
+
+function setTasksStatus(message) {
+  tasksStatus.textContent = message;
+}
+
+function handleGoogleTokenResponse(response) {
+  tasksAuthorize.disabled = false;
+  tasksAuthorize.querySelector("span").textContent = "Connect Google Tasks";
+
+  if (response.error || !response.access_token) {
+    setTasksStatus(response.error_description || "Google authorization was not completed. You can try again.");
+    return;
+  }
+
+  googleTasksAccessToken = response.access_token;
+  setTasksStatus("Loading your task lists…");
+  loadGoogleTaskLists();
+}
+
+function loadGoogleIdentityServices() {
+  if (googleIdentityScriptPromise) return googleIdentityScriptPromise;
+  googleIdentityScriptPromise = new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = "https://accounts.google.com/gsi/client";
+    script.async = true;
+    script.onload = () => {
+      if (!window.google?.accounts?.oauth2) {
+        reject(new Error("Google Identity Services did not initialize."));
+        return;
+      }
+      googleTokenClient = window.google.accounts.oauth2.initTokenClient({
+        client_id: GOOGLE_CLIENT_ID,
+        scope: GOOGLE_TASKS_SCOPE,
+        callback: handleGoogleTokenResponse,
+        error_callback: (error) => {
+          tasksAuthorize.disabled = false;
+          tasksAuthorize.querySelector("span").textContent = "Connect Google Tasks";
+          setTasksStatus(error.message || "Google sign-in could not open. Check popup settings and try again.");
+        },
+      });
+      tasksAuthorize.disabled = false;
+      tasksAuthorize.querySelector("span").textContent = "Connect Google Tasks";
+      resolve();
+    };
+    script.onerror = () => reject(new Error("Google sign-in could not be loaded."));
+    document.head.append(script);
+  }).catch((error) => {
+    tasksAuthorize.disabled = true;
+    setTasksStatus(`${error.message} Check your internet connection and reload.`);
+  });
+  return googleIdentityScriptPromise;
+}
+
+async function loadGoogleTaskLists() {
+  const taskLists = [];
+  let pageToken;
+
+  try {
+    do {
+      const url = new URL("https://tasks.googleapis.com/tasks/v1/users/@me/lists");
+      url.searchParams.set("maxResults", "100");
+      if (pageToken) url.searchParams.set("pageToken", pageToken);
+
+      const response = await fetch(url, {
+        headers: { Authorization: `Bearer ${googleTasksAccessToken}` },
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        if (response.status === 401) googleTasksAccessToken = null;
+        throw new Error(result.error?.message || "Google Tasks could not return your task lists.");
+      }
+      taskLists.push(...(result.items || []));
+      pageToken = result.nextPageToken;
+    } while (pageToken);
+
+    tasksList.replaceChildren();
+    if (taskLists.length === 0) {
+      setTasksStatus("Your Google account doesn’t have any task lists yet.");
+      return;
+    }
+
+    taskLists.forEach((taskList) => {
+      const item = document.createElement("li");
+      item.textContent = taskList.title || "Untitled task list";
+      tasksList.append(item);
+    });
+    setTasksStatus(`Found ${taskLists.length} task ${taskLists.length === 1 ? "list" : "lists"} in your Google account.`);
+  } catch (error) {
+    setTasksStatus(`${error.message} Reconnect and try again.`);
+  }
+}
+
+tasksConnect.addEventListener("click", () => {
+  tasksDialog.showModal();
+  tasksList.replaceChildren();
+  setTasksStatus("Connect your Google account to view its task lists. Stillpoint only requests read access.");
+});
+
+tasksAuthorize.addEventListener("click", () => {
+  if (!googleTokenClient) return;
+  tasksAuthorize.disabled = true;
+  tasksAuthorize.querySelector("span").textContent = "Connecting…";
+  setTasksStatus("Waiting for Google authorization…");
+  googleTokenClient.requestAccessToken({ prompt: googleTasksAccessToken ? "" : "consent" });
+});
+
+tasksDialog.addEventListener("click", (event) => {
+  if (event.target.closest("[data-close-tasks]")) tasksDialog.close();
+});
+
+loadGoogleIdentityServices();
 
 function showWakeLockFallback() {
   if (wakeLockNoticeShown) return;
