@@ -19,6 +19,9 @@
         </a>
         <div class="topbar-tools">
           <span class="topbar-note">A little space to focus</span>
+          <button class="tasks-connect" id="tasks-connect" type="button" aria-label="Sync today's Google Tasks" title="Sync today's Google Tasks">
+            <span aria-hidden="true">☑</span><span class="tasks-connect-label">Today</span>
+          </button>
           <button class="music-toggle" id="music-toggle" type="button" aria-label="Play chill music" aria-pressed="false" title="Play chill music">
             <span aria-hidden="true">🎵</span>
           </button>
@@ -45,6 +48,18 @@
           <span>Begin focusing</span><span aria-hidden="true">↗</span>
         </button>
       </form>
+    </dialog>
+
+    <dialog id="tasks-dialog" class="intention-dialog" aria-labelledby="tasks-dialog-title">
+      <section class="dialog-card tasks-dialog-card">
+        <button class="dialog-close" type="button" aria-label="Close dialog" data-close-tasks>×</button>
+        <div class="eyebrow">Google Tasks · Read only</div>
+        <h2 id="tasks-dialog-title">Today’s tasks</h2>
+        <p id="tasks-status" class="tasks-status" role="status" aria-live="polite">Sync today’s due tasks to add them to your saved intentions. Task titles are cached in this browser; Google tokens are not.</p>
+        <button id="tasks-authorize" class="button button-primary dialog-submit" type="button" disabled>
+          <span>Loading Google sign-in…</span><span aria-hidden="true">↻</span>
+        </button>
+      </section>
     </dialog>
 
     <div id="notice" class="notice" role="status" aria-live="polite"></div>

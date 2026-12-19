@@ -62,6 +62,24 @@ button { color: inherit; }
 .brand-mark span:nth-child(3) { height: 13px; opacity: .78; }
 .topbar-note { color: #777d73; font-size: 12px; letter-spacing: .01em; }
 .topbar-tools { display: flex; align-items: center; gap: 14px; }
+.tasks-connect {
+  min-height: 36px;
+  padding: 0 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid #e4e6dc;
+  border-radius: 20px;
+  background: rgba(255, 254, 250, .72);
+  color: #555b52;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 600;
+}
+.tasks-connect:hover { border-color: #cbd4c8; background: white; }
+.tasks-connect:focus-visible { outline: 3px solid rgba(73, 98, 79, .28); outline-offset: 3px; }
+.tasks-connect span:first-child { color: var(--green); font-size: 14px; }
 .music-toggle {
   width: 40px;
   height: 40px;
@@ -269,6 +287,9 @@ h1, h2, p { margin-top: 0; }
 .input-hint { margin: 9px 0 20px; color: #999c92; font-size: 10px; line-height: 1.5; }
 .dialog-submit { width: 100%; justify-content: space-between; padding-inline: 16px; }
 .dialog-submit span:last-child { font-size: 16px; }
+.tasks-status { margin: -8px 0 20px; color: var(--muted); font-size: 12px; line-height: 1.65; }
+.tasks-dialog-card .dialog-submit:disabled { cursor: wait; opacity: .68; }
+.saved-intention-tag { flex: 0 0 auto; color: #8e9588; font-size: 9px; font-weight: 600; letter-spacing: .04em; }
 .notice { position: fixed; right: 22px; bottom: 20px; z-index: 5; max-width: min(360px, calc(100vw - 32px)); padding: 11px 15px; transform: translateY(12px); border: 1px solid #e2e4da; border-radius: 9px; background: #fffefa; box-shadow: 0 8px 30px rgba(35, 43, 35, .1); color: #4d554c; font-size: 12px; opacity: 0; pointer-events: none; transition: opacity .2s ease, transform .2s ease; }
 .notice.is-visible { transform: translateY(0); opacity: 1; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
@@ -276,9 +297,10 @@ h1, h2, p { margin-top: 0; }
 @media (max-width: 600px) {
   .page-shell { width: min(100% - 36px, 460px); }
   .topbar { height: 72px; }
-  .topbar-tools { gap: 8px; }
+  .topbar-tools { gap: 7px; }
   .topbar-note { font-size: 10px; }
   .music-toggle { width: 36px; height: 36px; }
+  .tasks-connect { min-height: 34px; padding-inline: 9px; font-size: 10px; }
   .main-content { padding: 44px 0 40px; }
   .welcome h1 { font-size: 43px; }
   .welcome-copy { max-width: 300px; margin-inline: auto; font-size: 12px; }
@@ -290,6 +312,10 @@ h1, h2, p { margin-top: 0; }
   .active-controls .button { min-width: 0; flex: 1; padding-inline: 10px; }
   .dialog-card { padding: 33px 24px 25px; }
   .intention-dialog h2 { font-size: 26px; }
+}
+
+@media (max-width: 380px) {
+  .topbar-note { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
