@@ -6,20 +6,22 @@ const form = document.querySelector("#intention-form");
 const input = document.querySelector("#intention-input");
 const notice = document.querySelector("#notice");
 const musicToggle = document.querySelector("#music-toggle");
-const chordProgression = [
-  [130.81, 196.00, 261.63, 329.63],
-  [110.00, 164.81, 220.00, 261.63],
-  [87.31, 130.81, 174.61, 220.00],
-  [98.00, 146.83, 196.00, 220.00],
-];
-const lullabyMelody = [
-  [261.63, 1], [261.63, 1], [392.00, 1], [392.00, 1], [440.00, 1], [440.00, 1], [392.00, 2],
-  [349.23, 1], [349.23, 1], [329.63, 1], [329.63, 1], [293.66, 1], [293.66, 1], [261.63, 2],
-  [392.00, 1], [392.00, 1], [349.23, 1], [349.23, 1], [329.63, 1], [329.63, 1], [293.66, 2],
-  [392.00, 1], [392.00, 1], [349.23, 1], [349.23, 1], [329.63, 1], [329.63, 1], [293.66, 2],
-  [261.63, 1], [261.63, 1], [392.00, 1], [392.00, 1], [440.00, 1], [440.00, 1], [392.00, 2],
-  [349.23, 1], [349.23, 1], [329.63, 1], [329.63, 1], [293.66, 1], [293.66, 1], [261.63, 2],
-];
+const afrobeatLoop = {
+  bpm: 100,
+  steps: 16,
+  kick: [0, 5, 8, 11, 14],
+  clap: [2, 6, 10, 14],
+  shaker: [1, 3, 5, 7, 9, 11, 13, 15],
+  bass: [
+    [0, 110], [3, 110], [6, 130.81], [8, 98], [11, 98], [14, 146.83],
+  ],
+  chords: [
+    [2, [220, 261.63, 329.63]],
+    [7, [220, 261.63, 329.63]],
+    [10, [196, 246.94, 293.66]],
+    [15, [196, 246.94, 293.66]],
+  ],
+};
 
 function loadState() {
   try {
@@ -42,8 +44,7 @@ let wakeLockRequest = null;
 let wakeLockNoticeShown = false;
 let audioContext = null;
 let musicNodes = [];
-let musicProgressionTimer = null;
-let musicMelodyTimer = null;
+let musicLoopTimer = null;
 
 function saveState() {
   try {
@@ -104,29 +105,83 @@ function releaseScreenWakeLock() {
 
 function updateMusicButton(isPlaying) {
   musicToggle.setAttribute("aria-pressed", String(isPlaying));
-  musicToggle.setAttribute("aria-label", isPlaying ? "Stop Twinkle, Twinkle, Little Star" : "Play Twinkle, Twinkle, Little Star");
-  musicToggle.title = isPlaying ? "Stop Twinkle, Twinkle, Little Star" : "Play Twinkle, Twinkle, Little Star";
+  musicToggle.setAttribute("aria-label", isPlaying ? "Stop the Afrobeat loop" : "Play the Afrobeat loop");
+  musicToggle.title = isPlaying ? "Stop the Afrobeat loop" : "Play the Afrobeat loop";
   musicToggle.innerHTML = `<span aria-hidden="true">${isPlaying ? "⏹️" : "🎵"}</span>`;
 }
 
-function playLullabyPhrase(context, master) {
-  const beat = 60 / 80;
-  let noteStart = context.currentTime + 0.1;
+function playTone(context, master, frequency, startAt, duration, peak, type = "sine") {
+  const oscillator = context.createOscillator();
+  const envelope = context.createGain();
+  oscillator.type = type;
+  oscillator.frequency.value = frequency;
+  envelope.gain.setValueAtTime(0.0001, startAt);
+  envelope.gain.exponentialRampToValueAtTime(peak, startAt + 0.012);
+  envelope.gain.exponentialRampToValueAtTime(0.0001, startAt + duration);
+  oscillator.connect(envelope);
+  envelope.connect(master);
+  oscillator.start(startAt);
+  oscillator.stop(startAt + duration + 0.01);
+}
 
-  lullabyMelody.forEach(([frequency, beats]) => {
-    const duration = beat * beats;
-    const oscillator = context.createOscillator();
-    const envelope = context.createGain();
-    oscillator.type = "sine";
-    oscillator.frequency.value = frequency;
-    envelope.gain.setValueAtTime(0.0001, noteStart);
-    envelope.gain.exponentialRampToValueAtTime(0.34, noteStart + 0.04);
-    envelope.gain.exponentialRampToValueAtTime(0.0001, noteStart + duration * 0.9);
-    oscillator.connect(envelope);
-    envelope.connect(master);
-    oscillator.start(noteStart);
-    oscillator.stop(noteStart + duration);
-    noteStart += duration;
+function playNoiseHit(context, master, noiseBuffer, startAt, cutoff, peak, duration) {
+  const source = context.createBufferSource();
+  const filter = context.createBiquadFilter();
+  const envelope = context.createGain();
+  source.buffer = noiseBuffer;
+  filter.type = "highpass";
+  filter.frequency.value = cutoff;
+  envelope.gain.setValueAtTime(peak, startAt);
+  envelope.gain.exponentialRampToValueAtTime(0.0001, startAt + duration);
+  source.connect(filter);
+  filter.connect(envelope);
+  envelope.connect(master);
+  source.start(startAt);
+  source.stop(startAt + duration + 0.01);
+}
+
+function playKick(context, master, startAt) {
+  const oscillator = context.createOscillator();
+  const envelope = context.createGain();
+  oscillator.type = "sine";
+  oscillator.frequency.setValueAtTime(125, startAt);
+  oscillator.frequency.exponentialRampToValueAtTime(48, startAt + 0.13);
+  envelope.gain.setValueAtTime(0.0001, startAt);
+  envelope.gain.exponentialRampToValueAtTime(0.75, startAt + 0.012);
+  envelope.gain.exponentialRampToValueAtTime(0.0001, startAt + 0.22);
+  oscillator.connect(envelope);
+  envelope.connect(master);
+  oscillator.start(startAt);
+  oscillator.stop(startAt + 0.24);
+}
+
+function createNoiseBuffer(context) {
+  const buffer = context.createBuffer(1, context.sampleRate, context.sampleRate);
+  const samples = buffer.getChannelData(0);
+  for (let index = 0; index < samples.length; index += 1) {
+    samples[index] = Math.random() * 2 - 1;
+  }
+  return buffer;
+}
+
+function playAfrobeatLoop(context, master, noiseBuffer) {
+  const stepDuration = 60 / afrobeatLoop.bpm / 2;
+  const loopStart = context.currentTime + 0.1;
+
+  afrobeatLoop.kick.forEach((step) => playKick(context, master, loopStart + step * stepDuration));
+  afrobeatLoop.clap.forEach((step) => {
+    playNoiseHit(context, master, noiseBuffer, loopStart + step * stepDuration, 1200, 0.26, 0.14);
+  });
+  afrobeatLoop.shaker.forEach((step) => {
+    playNoiseHit(context, master, noiseBuffer, loopStart + step * stepDuration, 6500, 0.09, 0.045);
+  });
+  afrobeatLoop.bass.forEach(([step, frequency]) => {
+    playTone(context, master, frequency, loopStart + step * stepDuration, 0.25, 0.46, "triangle");
+  });
+  afrobeatLoop.chords.forEach(([step, frequencies]) => {
+    frequencies.forEach((frequency) => {
+      playTone(context, master, frequency, loopStart + step * stepDuration, 0.18, 0.12, "triangle");
+    });
   });
 }
 
@@ -148,31 +203,12 @@ async function startChillMusic() {
     master.connect(context.destination);
     musicNodes = [master];
 
-    const voices = chordProgression[0].map((frequency, index) => {
-      const oscillator = context.createOscillator();
-      const voiceGain = context.createGain();
-      oscillator.type = "sine";
-      oscillator.frequency.value = frequency;
-      voiceGain.gain.value = [0.42, 0.26, 0.16, 0.1][index];
-      oscillator.connect(voiceGain);
-      voiceGain.connect(master);
-      oscillator.start();
-      musicNodes.push(oscillator, voiceGain);
-      return oscillator;
-    });
-
-    let chordIndex = 0;
-    musicProgressionTimer = setInterval(() => {
-      chordIndex = (chordIndex + 1) % chordProgression.length;
-      chordProgression[chordIndex].forEach((frequency, index) => {
-        voices[index].frequency.setTargetAtTime(frequency, context.currentTime, 3);
-      });
-    }, 12000);
-    const phraseDuration = lullabyMelody.reduce((duration, [, beats]) => duration + beats, 0) * (60 / 80);
-    playLullabyPhrase(context, master);
-    musicMelodyTimer = setInterval(() => playLullabyPhrase(context, master), phraseDuration * 1000);
+    const noiseBuffer = createNoiseBuffer(context);
+    const loopDuration = afrobeatLoop.steps * (60 / afrobeatLoop.bpm / 2);
+    playAfrobeatLoop(context, master, noiseBuffer);
+    musicLoopTimer = setInterval(() => playAfrobeatLoop(context, master, noiseBuffer), loopDuration * 1000);
     updateMusicButton(true);
-    showNotice("Playing the gentle, familiar tune of Twinkle, Twinkle, Little Star.");
+    showNotice("Playing an original, syncopated Afrobeat-inspired loop.");
   } catch {
     stopChillMusic();
     showNotice("Chill music could not start. Try again from the play button.");
@@ -180,10 +216,8 @@ async function startChillMusic() {
 }
 
 function stopChillMusic() {
-  clearInterval(musicProgressionTimer);
-  musicProgressionTimer = null;
-  clearInterval(musicMelodyTimer);
-  musicMelodyTimer = null;
+  clearInterval(musicLoopTimer);
+  musicLoopTimer = null;
 
   const context = audioContext;
   const nodes = musicNodes;
