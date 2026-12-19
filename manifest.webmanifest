@@ -1,0 +1,20 @@
+{
+  "id": "./",
+  "name": "Stillpoint — Intention Timer",
+  "short_name": "Stillpoint",
+  "description": "A gentle space to choose one intention and give it your full attention.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f5f4ef",
+  "theme_color": "#f5f4ef",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
