@@ -11,7 +11,7 @@ const tasksDialog = document.querySelector("#tasks-dialog");
 const tasksAuthorize = document.querySelector("#tasks-authorize");
 const tasksStatus = document.querySelector("#tasks-status");
 const GOOGLE_CLIENT_ID = "831114780318-ni18da68o1qg5p62o8mu0b8l85468r9p.apps.googleusercontent.com";
-const GOOGLE_TASKS_SCOPE = "https://www.googleapis.com/auth/tasks.readonly";
+const GOOGLE_TASKS_SCOPE = "https://www.googleapis.com/auth/tasks";
 const TASKS_DB_NAME = "stillpoint-google-tasks";
 const TASKS_STORE_NAME = "dailyTasks";
 const afrobeatLoop = {
@@ -34,15 +34,27 @@ const afrobeatLoop = {
 function loadState() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+    const completionChanges = saved.completionChanges && typeof saved.completionChanges === "object"
+      ? Object.fromEntries(Object.entries(saved.completionChanges).filter(([, change]) =>
+          change && typeof change.done === "boolean" && typeof change.changedAt === "number"
+        ))
+      : {};
+    const completedIntentions = Array.isArray(saved.completedIntentions)
+      ? [...new Set(saved.completedIntentions.filter((id) => typeof id === "string"))]
+      : [];
+    completedIntentions.forEach((id) => {
+      if (!completionChanges[id]) completionChanges[id] = { done: true, changedAt: Date.now() };
+    });
     return {
       intentions: Array.isArray(saved.intentions) ? saved.intentions.filter((item) => item && typeof item.id === "string" && typeof item.text === "string") : [],
-      completedIntentions: Array.isArray(saved.completedIntentions) ? [...new Set(saved.completedIntentions.filter((id) => typeof id === "string"))] : [],
+      completedIntentions,
+      completionChanges,
       sessions: Array.isArray(saved.sessions) ? saved.sessions.filter((item) => item && typeof item.completedAt === "number") : [],
       active: saved.active && typeof saved.active.text === "string" && typeof saved.active.startedAt === "number" ? saved.active : null,
     };
   } catch {
     showNotice("Your saved focus data could not be read on this device.");
-    return { intentions: [], completedIntentions: [], sessions: [], active: null };
+    return { intentions: [], completedIntentions: [], completionChanges: {}, sessions: [], active: null };
   }
 }
 
@@ -65,6 +77,21 @@ function saveState() {
   } catch {
     showNotice("Your browser could not save this update. Check your device storage settings.");
   }
+}
+
+function setIntentionCompletion(id, done, changedAt = Date.now()) {
+  if (!state.completionChanges) state.completionChanges = {};
+  state.completionChanges[id] = { done, changedAt };
+  state.completedIntentions = done
+    ? [...new Set([...state.completedIntentions, id])]
+    : state.completedIntentions.filter((completedId) => completedId !== id);
+  saveState();
+}
+
+function getGoogleTimestamp(task) {
+  const timestamp = task.completed || task.updated;
+  const milliseconds = typeof timestamp === "string" ? Date.parse(timestamp) : 0;
+  return Number.isFinite(milliseconds) ? milliseconds : 0;
 }
 
 function showNotice(message) {
@@ -229,8 +256,39 @@ function getAllDayDueDate(due) {
   return match ? match[1] : null;
 }
 
+async function patchGoogleTaskCompletion(task, done) {
+  if (!googleTasksAccessToken || !task.taskListId || !task.googleTaskId) return false;
+  const url = `https://tasks.googleapis.com/tasks/v1/lists/${encodeURIComponent(task.taskListId)}/tasks/${encodeURIComponent(task.googleTaskId)}`;
+  const response = await fetch(url, {
+    method: "PATCH",
+    headers: {
+      Authorization: `Bearer ${googleTasksAccessToken}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ status: done ? "completed" : "needsAction" }),
+  });
+  if (!response.ok) {
+    const result = await response.json().catch(() => ({}));
+    if (response.status === 401) googleTasksAccessToken = null;
+    throw new Error(result.error?.message || "Google Tasks could not update completion status.");
+  }
+  return true;
+}
+
+async function syncGoogleTaskCompletion(id, done) {
+  if (!googleTasksAccessToken || !id.startsWith("google:")) return;
+  const task = todayGoogleTasks.find((item) => item.id === id);
+  if (!task) return;
+  try {
+    await patchGoogleTaskCompletion(task, done);
+  } catch (error) {
+    showNotice(error.message);
+  }
+}
+
 async function syncDueGoogleTasks() {
   const today = getLocalDateKey();
+  const reconciliationPromises = [];
   tasksAuthorize.disabled = true;
   tasksAuthorize.querySelector("span").textContent = "Syncing…";
 
@@ -239,32 +297,54 @@ async function syncDueGoogleTasks() {
     const tasks = [];
     for (const taskList of taskLists) {
       const url = new URL(`https://tasks.googleapis.com/tasks/v1/lists/${encodeURIComponent(taskList.id)}/tasks`);
-      url.searchParams.set("showCompleted", "false");
+      url.searchParams.set("showCompleted", "true");
       url.searchParams.set("showDeleted", "false");
       url.searchParams.set("showHidden", "false");
       const taskItems = await listAllGooglePages(url);
       taskItems.forEach((task) => {
         const dueDate = task.due ? getAllDayDueDate(task.due) : null;
-        if (task.status === "completed" || (task.due && !dueDate) || (dueDate && dueDate > today)) return;
+        if ((task.due && !dueDate) || (dueDate && dueDate > today)) return;
+        const id = `google:${taskList.id}:${task.id}`;
+        const remoteDone = task.status === "completed";
+        const remoteChangedAt = getGoogleTimestamp(task);
+        const localChange = state.completionChanges[id];
+
+        if (localChange && localChange.changedAt >= remoteChangedAt) {
+          if (remoteDone !== localChange.done) {
+            reconciliationPromises.push(patchGoogleTaskCompletion({
+              taskListId: taskList.id,
+              googleTaskId: task.id,
+            }, localChange.done));
+          }
+        } else {
+          setIntentionCompletion(id, remoteDone, remoteChangedAt);
+        }
+
         tasks.push({
-          id: `google:${taskList.id}:${task.id}`,
+          id,
           taskListId: taskList.id,
+          googleTaskId: task.id,
           text: task.title || "Untitled task",
           notes: task.notes || "",
           dueDate,
           googleTask: true,
+          status: task.status,
+          updated: task.updated || "",
+          completed: task.completed || "",
         });
       });
     }
+    await Promise.all(reconciliationPromises);
     await cacheDueTasks(tasks, today);
     todayGoogleTasks = tasks;
     if (!state.active) renderHome();
     const overdueCount = tasks.filter((task) => task.dueDate < today).length;
     const todayCount = tasks.filter((task) => task.dueDate === today).length;
     const unscheduledCount = tasks.filter((task) => task.dueDate === null).length;
+    const completedCount = tasks.filter((task) => task.status === "completed").length;
     setTasksStatus(tasks.length
-      ? `Synced ${tasks.length} unfinished tasks (${overdueCount} overdue, ${todayCount} due today, ${unscheduledCount} without a due date). Find them under “Choose a saved intention”.`
-      : "No unfinished overdue, due-today, or undated tasks found.");
+      ? `Synced ${tasks.length} tasks (${completedCount} completed, ${overdueCount} overdue, ${todayCount} due today, ${unscheduledCount} without a due date). Find them under “Choose a saved intention”.`
+      : "No overdue, due-today, or undated tasks found.");
     tasksAuthorize.querySelector("span").textContent = "Sync overdue and today’s tasks";
   } catch (error) {
     setTasksStatus(`${error.message} Reconnect and try again.`);
@@ -607,9 +687,8 @@ function startIntention(text, existingId) {
     id = saved?.id || crypto.randomUUID();
     if (!saved) state.intentions.push({ id, text: intention, createdAt: Date.now() });
   }
-  state.completedIntentions = state.completedIntentions.filter((completedId) => completedId !== id);
+  setIntentionCompletion(id, false);
   state.active = { id, text: intention, startedAt: Date.now() };
-  saveState();
   renderActive();
   requestScreenWakeLock();
 }
@@ -622,10 +701,9 @@ function completeIntention() {
     completedAt: Date.now(),
     durationMs: Date.now() - state.active.startedAt,
   });
-  if (!state.completedIntentions.includes(state.active.id)) state.completedIntentions.push(state.active.id);
+  setIntentionCompletion(state.active.id, true);
   state.active = null;
   releaseScreenWakeLock();
-  saveState();
   renderHome();
   showNotice("Intention complete. Thank yourself for showing up.");
 }
@@ -666,12 +744,8 @@ app.addEventListener("change", (event) => {
   const checkbox = event.target.closest("[data-intention-id]");
   if (!checkbox) return;
   const { intentionId } = checkbox.dataset;
-  if (checkbox.checked && !state.completedIntentions.includes(intentionId)) {
-    state.completedIntentions.push(intentionId);
-  } else if (!checkbox.checked) {
-    state.completedIntentions = state.completedIntentions.filter((id) => id !== intentionId);
-  }
-  saveState();
+  setIntentionCompletion(intentionId, checkbox.checked);
+  syncGoogleTaskCompletion(intentionId, checkbox.checked);
   renderHome();
 });
 
