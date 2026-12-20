@@ -51,6 +51,9 @@ function loadState() {
       completionChanges,
       sessions: Array.isArray(saved.sessions) ? saved.sessions.filter((item) => item && typeof item.completedAt === "number") : [],
       active: saved.active && typeof saved.active.text === "string" && typeof saved.active.startedAt === "number" ? saved.active : null,
+      transitionWindows: saved.transitionWindows && typeof saved.transitionWindows === "object" && !Array.isArray(saved.transitionWindows)
+        ? saved.transitionWindows
+        : {},
     };
   } catch {
     showNotice("Your saved focus data could not be read on this device.");
@@ -70,6 +73,7 @@ let googleTokenClient = null;
 let googleTasksAccessToken = null;
 let googleIdentityScriptPromise = null;
 let todayGoogleTasks = [];
+let renderedTransitionWindow = null;
 
 function saveState() {
   try {
@@ -110,6 +114,35 @@ function getLocalDateKey(date = new Date()) {
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
   return `${year}-${month}-${day}`;
+}
+
+function getTransitionWindowKey(date = new Date()) {
+  const hour = date.getHours();
+  if (hour !== 6 && hour !== 18) return null;
+  return `${getLocalDateKey(date)}-${String(hour).padStart(2, "0")}`;
+}
+
+function ensureTransitionIntention(windowKey) {
+  if (state.transitionWindows[windowKey]) return;
+  const text = "Keep wudu";
+  let intention = state.intentions.find((item) => item.text.toLowerCase() === text.toLowerCase());
+  if (!intention) {
+    intention = { id: crypto.randomUUID(), text, createdAt: Date.now() };
+    state.intentions.push(intention);
+  }
+  state.completedIntentions = state.completedIntentions.filter((id) => id !== intention.id);
+  state.completionChanges[intention.id] = { done: false, changedAt: Date.now() };
+  state.transitionWindows[windowKey] = true;
+  saveState();
+}
+
+function refreshTransitionHour() {
+  const windowKey = getTransitionWindowKey();
+  if (windowKey === renderedTransitionWindow) return;
+  if (windowKey) ensureTransitionIntention(windowKey);
+  renderedTransitionWindow = windowKey;
+  if (state.active) renderActive();
+  else renderHome();
 }
 
 function openTasksDatabase() {
@@ -588,6 +621,7 @@ function renderHome() {
     .sort((a, b) => getIntentionSortOrder(a) - getIntentionSortOrder(b));
   const hasSaved = savedIntentions.length > 0;
   app.innerHTML = `
+    ${transitionBannerMarkup()}
     <section class="welcome">
       <div class="eyebrow">Pause. Breathe. Begin.</div>
       <h1>Make room for<br>one thing.</h1>
@@ -633,6 +667,22 @@ function renderHome() {
   `;
 }
 
+function transitionBannerMarkup() {
+  if (!renderedTransitionWindow) return "";
+  const intention = state.intentions.find((item) => item.text.toLowerCase() === "keep wudu");
+  const isActive = intention && state.active?.id === intention.id;
+  const hour = renderedTransitionWindow.endsWith("-06") ? "6 AM" : "6 PM";
+  return `
+    <button class="transition-banner" type="button" data-action="start-wudu"${isActive ? " disabled" : ""}>
+      <span class="transition-banner-copy">
+        <span class="transition-banner-label">${hour} transition hour</span>
+        <span class="transition-banner-title">${isActive ? "Keep wudu · In progress" : "Keep wudu"}</span>
+      </span>
+      <span class="transition-banner-arrow" aria-hidden="true">${isActive ? "✓" : "↗"}</span>
+    </button>
+  `;
+}
+
 function getIntentionSortOrder(intention) {
   if (state.completedIntentions.includes(intention.id)) return 3;
   if (!intention.dueDate) return 2;
@@ -661,6 +711,7 @@ function getGoogleCalendarUrl(intention) {
 
 function renderActive() {
   app.innerHTML = `
+    ${transitionBannerMarkup()}
     <section class="active-view">
       <div class="active-heading">
         <div class="eyebrow">This is your time</div>
@@ -748,6 +799,11 @@ app.addEventListener("click", (event) => {
       if (saved) startIntention(saved.text, saved.id);
       break;
     }
+    case "start-wudu": {
+      const intention = state.intentions.find((item) => item.text.toLowerCase() === "keep wudu");
+      if (intention && state.active?.id !== intention.id) startIntention(intention.text, intention.id);
+      break;
+    }
     case "complete":
       completeIntention();
       break;
@@ -789,13 +845,17 @@ dialog.addEventListener("click", (event) => {
 dialog.addEventListener("close", () => form.reset());
 
 document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") refreshTransitionHour();
   if (document.visibilityState === "visible" && state.active) requestScreenWakeLock();
   else if (document.visibilityState !== "visible") releaseScreenWakeLock();
 });
 
+renderedTransitionWindow = getTransitionWindowKey();
+if (renderedTransitionWindow) ensureTransitionIntention(renderedTransitionWindow);
 if (state.active) renderActive();
 else renderHome();
 setInterval(updateTimer, 1000);
+setInterval(refreshTransitionHour, 30_000);
 if (state.active) requestScreenWakeLock();
 
 if ("serviceWorker" in navigator) {

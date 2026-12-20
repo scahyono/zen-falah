@@ -104,6 +104,29 @@ button { color: inherit; }
   padding: 40px 0 62px;
 }
 
+.transition-banner {
+  width: 100%;
+  margin-bottom: 24px;
+  padding: 15px 19px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border: 1px solid #d9e1d5;
+  border-radius: 12px;
+  background: #edf2eb;
+  color: var(--green-dark);
+  cursor: pointer;
+  text-align: left;
+  transition: background .18s ease, border-color .18s ease, transform .18s ease;
+}
+.transition-banner:hover:not(:disabled) { transform: translateY(-1px); border-color: #bdcbb9; background: #e7eee4; }
+.transition-banner:focus-visible { outline: 3px solid rgba(73, 98, 79, .28); outline-offset: 3px; }
+.transition-banner:disabled { cursor: default; }
+.transition-banner-copy { display: grid; gap: 4px; }
+.transition-banner-label { color: #788675; font-size: 9px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+.transition-banner-title { font-family: Georgia, serif; font-size: 18px; }
+.transition-banner-arrow { color: var(--green); font-size: 18px; }
+
 .welcome { text-align: center; }
 .eyebrow {
   color: var(--green);
