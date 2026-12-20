@@ -102,11 +102,12 @@ function openTasksDatabase() {
 }
 
 async function getCachedTodayTasks() {
+  const today = getLocalDateKey();
   const db = await openTasksDatabase();
   return new Promise((resolve, reject) => {
     const transaction = db.transaction(TASKS_STORE_NAME, "readonly");
     const request = transaction.objectStore(TASKS_STORE_NAME).getAll();
-    request.onsuccess = () => resolve(request.result.filter((task) => task.dueDate === getLocalDateKey()));
+    request.onsuccess = () => resolve(request.result.filter((task) => task.dueDate === null || task.dueDate <= today));
     request.onerror = () => reject(request.error || new Error("Could not read cached tasks."));
     transaction.oncomplete = () => db.close();
     transaction.onerror = () => {
@@ -116,14 +117,14 @@ async function getCachedTodayTasks() {
   });
 }
 
-async function cacheTodayTasks(tasks, dateKey) {
+async function cacheDueTasks(tasks, syncDate) {
   const db = await openTasksDatabase();
   return new Promise((resolve, reject) => {
     const transaction = db.transaction(TASKS_STORE_NAME, "readwrite");
     const store = transaction.objectStore(TASKS_STORE_NAME);
     store.clear();
     tasks.forEach((task) => {
-      store.put({ ...task, dueDate: dateKey, key: `${dateKey}:${task.taskListId}:${task.id}` });
+      store.put({ ...task, syncedAt: syncDate, key: `${task.taskListId}:${task.id}` });
     });
     transaction.oncomplete = () => {
       db.close();
@@ -131,11 +132,11 @@ async function cacheTodayTasks(tasks, dateKey) {
     };
     transaction.onerror = () => {
       db.close();
-      reject(transaction.error || new Error("Could not cache today’s tasks."));
+      reject(transaction.error || new Error("Could not cache due tasks."));
     };
     transaction.onabort = () => {
       db.close();
-      reject(transaction.error || new Error("Could not cache today’s tasks."));
+      reject(transaction.error || new Error("Could not cache due tasks."));
     };
   });
 }
@@ -151,7 +152,7 @@ function showCachedTodayTasks() {
 
 function handleGoogleTokenResponse(response) {
   tasksAuthorize.disabled = false;
-  tasksAuthorize.querySelector("span").textContent = "Connect Google Tasks";
+  tasksAuthorize.querySelector("span").textContent = "Sync overdue and today’s tasks";
 
   if (response.error || !response.access_token) {
     setTasksStatus(response.error_description || "Google authorization was not completed. You can try again.");
@@ -159,8 +160,8 @@ function handleGoogleTokenResponse(response) {
   }
 
   googleTasksAccessToken = response.access_token;
-  setTasksStatus("Syncing today’s tasks…");
-  syncTodayGoogleTasks();
+  setTasksStatus("Syncing overdue and today’s tasks…");
+  syncDueGoogleTasks();
 }
 
 function loadGoogleIdentityServices() {
@@ -180,12 +181,12 @@ function loadGoogleIdentityServices() {
         callback: handleGoogleTokenResponse,
         error_callback: (error) => {
           tasksAuthorize.disabled = false;
-          tasksAuthorize.querySelector("span").textContent = "Connect Google Tasks";
+          tasksAuthorize.querySelector("span").textContent = "Sync overdue and today’s tasks";
           setTasksStatus(error.message || "Google sign-in could not open. Check popup settings and try again.");
         },
       });
       tasksAuthorize.disabled = false;
-      tasksAuthorize.querySelector("span").textContent = "Connect Google Tasks";
+      tasksAuthorize.querySelector("span").textContent = "Sync overdue and today’s tasks";
       resolve();
     };
     script.onerror = () => reject(new Error("Google sign-in could not be loaded."));
@@ -220,7 +221,14 @@ async function listAllGooglePages(url) {
   return items;
 }
 
-async function syncTodayGoogleTasks() {
+function getAllDayDueDate(due) {
+  const match = typeof due === "string"
+    ? due.match(/^(\d{4}-\d{2}-\d{2})T00:00:00(?:\.0+)?(?:Z|\+00:00)$/)
+    : null;
+  return match ? match[1] : null;
+}
+
+async function syncDueGoogleTasks() {
   const today = getLocalDateKey();
   tasksAuthorize.disabled = true;
   tasksAuthorize.querySelector("span").textContent = "Syncing…";
@@ -234,23 +242,29 @@ async function syncTodayGoogleTasks() {
       url.searchParams.set("showDeleted", "false");
       url.searchParams.set("showHidden", "false");
       const taskItems = await listAllGooglePages(url);
-      tasks.push(...taskItems.filter((task) => task.status !== "completed").map((task) => ({
-        id: `google:${taskList.id}:${task.id}`,
-        taskListId: taskList.id,
-        text: task.title || "Untitled task",
-        notes: task.notes || "",
-        dueDate: task.due?.slice(0, 10),
-        googleTask: true,
-      })));
+      taskItems.forEach((task) => {
+        const dueDate = task.due ? getAllDayDueDate(task.due) : null;
+        if (task.status === "completed" || (task.due && !dueDate) || (dueDate && dueDate > today)) return;
+        tasks.push({
+          id: `google:${taskList.id}:${task.id}`,
+          taskListId: taskList.id,
+          text: task.title || "Untitled task",
+          notes: task.notes || "",
+          dueDate,
+          googleTask: true,
+        });
+      });
     }
-    const tasksForToday = tasks.filter((task) => task.dueDate === today);
-    await cacheTodayTasks(tasksForToday, today);
-    todayGoogleTasks = tasksForToday;
+    await cacheDueTasks(tasks, today);
+    todayGoogleTasks = tasks;
     if (!state.active) renderHome();
-    setTasksStatus(tasksForToday.length
-      ? `Synced ${tasksForToday.length} task${tasksForToday.length === 1 ? "" : "s"} due today. Find them under “Choose a saved intention”.`
-      : "No unfinished tasks are due today.");
-    tasksAuthorize.querySelector("span").textContent = "Sync today’s tasks";
+    const overdueCount = tasks.filter((task) => task.dueDate < today).length;
+    const todayCount = tasks.filter((task) => task.dueDate === today).length;
+    const unscheduledCount = tasks.filter((task) => task.dueDate === null).length;
+    setTasksStatus(tasks.length
+      ? `Synced ${tasks.length} unfinished tasks (${overdueCount} overdue, ${todayCount} due today, ${unscheduledCount} without a due date). Find them under “Choose a saved intention”.`
+      : "No unfinished overdue, due-today, or undated tasks found.");
+    tasksAuthorize.querySelector("span").textContent = "Sync overdue and today’s tasks";
   } catch (error) {
     setTasksStatus(`${error.message} Reconnect and try again.`);
     tasksAuthorize.querySelector("span").textContent = "Retry sync";
@@ -261,7 +275,7 @@ async function syncTodayGoogleTasks() {
 
 tasksConnect.addEventListener("click", () => {
   tasksDialog.showModal();
-  setTasksStatus("Sync today’s due tasks to add them to your saved intentions. Task titles are cached in this browser; Google tokens are not.");
+  setTasksStatus("Sync unfinished overdue all-day tasks, tasks due today, and tasks without a due date into your saved intentions. Future and timed tasks are excluded.");
 });
 
 tasksAuthorize.addEventListener("click", () => {
@@ -514,7 +528,7 @@ function renderHome() {
         ${hasSaved
           ? `<div class="saved-options">${savedIntentions.slice().reverse().map((item) => `
               <button class="saved-intention" type="button" data-action="start-saved" data-id="${escapeHTML(item.id)}">
-                <span class="saved-intention-label">${escapeHTML(item.text)}</span>${item.googleTask ? '<span class="saved-intention-tag">TODAY</span>' : ""}<span class="saved-intention-arrow" aria-hidden="true">↗</span>
+                <span class="saved-intention-label">${escapeHTML(item.text)}</span>${item.googleTask ? `<span class="saved-intention-tag">${item.dueDate === null ? "NO DATE" : item.dueDate < getLocalDateKey() ? "OVERDUE" : "TODAY"}</span>` : ""}<span class="saved-intention-arrow" aria-hidden="true">↗</span>
               </button>`).join("")}</div>`
           : '<p class="empty-list">Nothing saved just yet. Set your first intention and it will be here next time.</p>'}
       </div>
