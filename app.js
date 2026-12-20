@@ -619,10 +619,10 @@ function renderHome() {
             return `
               <div class="saved-intention${done ? " is-done" : ""}">
                 <input class="saved-intention-checkbox" type="checkbox" data-intention-id="${escapeHTML(item.id)}" aria-label="${done ? "Mark as not done" : "Mark as done"}: ${escapeHTML(item.text)}"${done ? " checked" : ""}>
+                <a class="saved-intention-calendar" href="${escapeHTML(getGoogleCalendarUrl(item))}" target="_blank" rel="noopener noreferrer" aria-label="Open ${escapeHTML(item.text)} in Google Calendar">📅</a>
                 <button class="saved-intention-start" type="button" data-action="start-saved" data-id="${escapeHTML(item.id)}">
                   <span class="saved-intention-label">${escapeHTML(item.text)}</span>${tag ? `<span class="saved-intention-tag">${tag}</span>` : ""}<span class="saved-intention-arrow" aria-hidden="true">↗</span>
                 </button>
-                <a class="saved-intention-calendar" href="${escapeHTML(getGoogleCalendarUrl(item))}" target="_blank" rel="noopener noreferrer" aria-label="Open ${escapeHTML(item.text)} in Google Calendar">📅</a>
               </div>`;
           }).join("")}</div>`
           : '<p class="empty-list">Nothing saved just yet. Set your first intention and it will be here next time.</p>'}

@@ -234,12 +234,14 @@ h1, h2, p { margin-top: 0; }
   text-align: left;
 }
 .saved-intention-calendar {
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
   flex: 0 0 auto;
   display: grid;
   place-items: center;
   border-radius: 6px;
+  color: inherit;
+  font-size: 17px;
   text-decoration: none;
 }
 .saved-intention-calendar:hover { background: #edf2eb; }
