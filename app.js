@@ -619,6 +619,7 @@ function renderHome() {
             return `
               <div class="saved-intention${done ? " is-done" : ""}">
                 <input class="saved-intention-checkbox" type="checkbox" data-intention-id="${escapeHTML(item.id)}" aria-label="${done ? "Mark as not done" : "Mark as done"}: ${escapeHTML(item.text)}"${done ? " checked" : ""}>
+                <a class="saved-intention-calendar" href="${escapeHTML(getGoogleCalendarUrl(item))}" target="_blank" rel="noopener noreferrer" aria-label="Open ${escapeHTML(item.text)} in Google Calendar">📅</a>
                 <button class="saved-intention-start" type="button" data-action="start-saved" data-id="${escapeHTML(item.id)}">
                   <span class="saved-intention-label">${escapeHTML(item.text)}</span>${tag ? `<span class="saved-intention-tag">${tag}</span>` : ""}<span class="saved-intention-arrow" aria-hidden="true">↗</span>
                 </button>
@@ -636,6 +637,26 @@ function getIntentionSortOrder(intention) {
   if (state.completedIntentions.includes(intention.id)) return 3;
   if (!intention.dueDate) return 2;
   return intention.dueDate < getLocalDateKey() ? 1 : 0;
+}
+
+function getGoogleCalendarUrl(intention) {
+  const dateKey = /^\d{4}-\d{2}-\d{2}$/.test(intention.dueDate || "")
+    ? intention.dueDate
+    : getLocalDateKey();
+  const [year, month, day] = dateKey.split("-").map(Number);
+  const nextDay = new Date(Date.UTC(year, month - 1, day + 1));
+  const endDate = [
+    nextDay.getUTCFullYear(),
+    String(nextDay.getUTCMonth() + 1).padStart(2, "0"),
+    String(nextDay.getUTCDate()).padStart(2, "0"),
+  ].join("");
+  const startDate = dateKey.replaceAll("-", "");
+  const url = new URL("https://calendar.google.com/calendar/render");
+  url.searchParams.set("action", "TEMPLATE");
+  url.searchParams.set("text", intention.text);
+  url.searchParams.set("dates", `${startDate}/${endDate}`);
+  if (intention.notes) url.searchParams.set("details", intention.notes);
+  return url.toString();
 }
 
 function renderActive() {
