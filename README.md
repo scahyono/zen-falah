@@ -1,5 +1,5 @@
-# zen-forward
+# zen-falah
 
 Instant calm and forward momentum through a simple, focused intention timer.
 
-**Try the demo:** https://scahyono.github.io/zen-forward/
+**Try the demo:** https://scahyono.github.io/zen-falah/
