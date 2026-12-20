@@ -14,6 +14,7 @@ const GOOGLE_CLIENT_ID = "831114780318-ni18da68o1qg5p62o8mu0b8l85468r9p.apps.goo
 const GOOGLE_TASKS_SCOPE = "https://www.googleapis.com/auth/tasks";
 const TASKS_DB_NAME = "zenfalah-google-tasks";
 const TASKS_STORE_NAME = "dailyTasks";
+const DAILY_PRAYERS = ["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"];
 const afrobeatLoop = {
   bpm: 100,
   steps: 16,
@@ -57,7 +58,7 @@ function loadState() {
     };
   } catch {
     showNotice("Your saved focus data could not be read on this device.");
-    return { intentions: [], completedIntentions: [], completionChanges: {}, sessions: [], active: null };
+    return { intentions: [], completedIntentions: [], completionChanges: {}, sessions: [], active: null, transitionWindows: {} };
   }
 }
 
@@ -74,6 +75,11 @@ let googleTasksAccessToken = null;
 let googleIdentityScriptPromise = null;
 let todayGoogleTasks = [];
 let renderedTransitionWindow = null;
+let renderedPrayer = null;
+let renderedPrayerSchedule = null;
+let renderedPrayerDate = null;
+let renderedBannerKey = null;
+let prayerCalculationFailed = false;
 
 function saveState() {
   try {
@@ -136,11 +142,44 @@ function ensureTransitionIntention(windowKey) {
   saveState();
 }
 
+function ensureDailyPrayer(dateKey, name) {
+  const id = `prayer-${dateKey}-${name.toLowerCase()}`;
+  if (state.intentions.some((item) => item.id === id)) return false;
+  state.intentions.push({ id, text: name, createdAt: Date.now(), dueDate: dateKey, prayerDate: dateKey });
+  return true;
+}
+
 function refreshTransitionHour() {
   const windowKey = getTransitionWindowKey();
-  if (windowKey === renderedTransitionWindow) return;
+  let schedule;
+  try {
+    if (!globalThis.LeuvenPrayerTimes) throw new Error("Prayer-time library is unavailable.");
+    schedule = LeuvenPrayerTimes.getCurrent();
+    prayerCalculationFailed = false;
+  } catch (error) {
+    if (!prayerCalculationFailed) {
+      console.error("Could not calculate prayer times:", error);
+      showNotice("Prayer times are unavailable. Reload the app to try again.");
+      prayerCalculationFailed = true;
+    }
+    schedule = null;
+  }
+  const prayer = schedule?.prayer || schedule?.lastPrayer || null;
+  const bannerKey = `${windowKey}|${prayer?.key}|${prayer?.ended}|${prayer?.end.getTime()}|${schedule?.dateKey}|${schedule?.method}`;
+  if (bannerKey === renderedBannerKey) return;
+  if (schedule) {
+    let added = false;
+    for (const name of [...DAILY_PRAYERS].reverse()) added = ensureDailyPrayer(schedule.dateKey, name) || added;
+    if (prayer) added = ensureDailyPrayer(prayer.dateKey, prayer.name) || added;
+    if (added) saveState();
+    renderedPrayerDate = schedule.dateKey;
+  }
   if (windowKey) ensureTransitionIntention(windowKey);
+  if (prayer) ensureTransitionIntention(prayer.key);
   renderedTransitionWindow = windowKey;
+  renderedPrayer = prayer;
+  renderedPrayerSchedule = schedule;
+  renderedBannerKey = bannerKey;
   if (state.active) renderActive();
   else renderHome();
 }
@@ -364,6 +403,7 @@ async function syncDueGoogleTasks() {
           status: task.status,
           updated: task.updated || "",
           completed: task.completed || "",
+          webViewLink: task.webViewLink,
         });
       });
     }
@@ -616,7 +656,7 @@ function completedToday() {
 }
 
 function renderHome() {
-  const savedIntentions = [...state.intentions, ...todayGoogleTasks]
+  const savedIntentions = [...state.intentions.filter((item) => !item.prayerDate || item.prayerDate === renderedPrayerDate), ...todayGoogleTasks]
     .reverse()
     .sort((a, b) => getIntentionSortOrder(a) - getIntentionSortOrder(b));
   const hasSaved = savedIntentions.length > 0;
@@ -645,6 +685,7 @@ function renderHome() {
         ${hasSaved
           ? `<div class="saved-options">${savedIntentions.map((item) => {
             const done = state.completedIntentions.includes(item.id);
+            const editUrl = item.googleTask ? getGoogleTaskEditUrl(item) : null;
             const tag = done
               ? "DONE"
               : item.googleTask
@@ -653,7 +694,11 @@ function renderHome() {
             return `
               <div class="saved-intention${done ? " is-done" : ""}">
                 <input class="saved-intention-checkbox" type="checkbox" data-intention-id="${escapeHTML(item.id)}" aria-label="${done ? "Mark as not done" : "Mark as done"}: ${escapeHTML(item.text)}"${done ? " checked" : ""}>
-                <a class="saved-intention-calendar" href="${escapeHTML(getGoogleCalendarUrl(item))}" target="_blank" rel="noopener noreferrer" aria-label="Open ${escapeHTML(item.text)} in Google Calendar">📅</a>
+                ${item.googleTask
+                  ? editUrl
+                    ? `<a class="saved-intention-edit" href="${escapeHTML(editUrl)}" target="_blank" rel="noopener noreferrer" aria-label="Edit ${escapeHTML(item.text)} in Google Tasks" title="Edit in Google Tasks">✏️</a>`
+                    : `<button class="saved-intention-edit" type="button" data-action="edit-task-unavailable" aria-label="Edit ${escapeHTML(item.text)} in Google Tasks" title="Google Tasks edit link unavailable">✏️</button>`
+                  : ""}
                 <button class="saved-intention-start" type="button" data-action="start-saved" data-id="${escapeHTML(item.id)}">
                   <span class="saved-intention-label">${escapeHTML(item.text)}</span>${tag ? `<span class="saved-intention-tag">${tag}</span>` : ""}<span class="saved-intention-arrow" aria-hidden="true">↗</span>
                 </button>
@@ -668,18 +713,34 @@ function renderHome() {
 }
 
 function transitionBannerMarkup() {
-  if (!renderedTransitionWindow) return "";
-  const intention = state.intentions.find((item) => item.text.toLowerCase() === "keep wudu");
+  if (!renderedTransitionWindow && !renderedPrayer) return "";
+  const wudu = state.intentions.find((item) => item.text.toLowerCase() === "keep wudu");
+  const prayerIntention = renderedPrayer && state.intentions.find((item) => item.id === renderedPrayer.key);
+  const showPrayer = prayerIntention && wudu && state.completedIntentions.includes(wudu.id);
+  const intention = showPrayer ? prayerIntention : wudu;
   const isActive = intention && state.active?.id === intention.id;
-  const hour = renderedTransitionWindow.endsWith("-06") ? "6 AM" : "6 PM";
+  const isDone = intention && state.completedIntentions.includes(intention.id);
+  const startDisabled = isActive || (showPrayer && isDone);
+  const transition = renderedTransitionWindow
+    ? `${renderedTransitionWindow.endsWith("-06") ? "6 AM" : "6 PM"} transition hour`
+    : "";
+  const prayer = renderedPrayer
+    ? renderedPrayer.ended
+      ? `${renderedPrayer.name} · ended at ${LeuvenPrayerTimes.formatTime(renderedPrayer.end)}`
+      : `${renderedPrayer.name} · ${LeuvenPrayerTimes.formatTime(renderedPrayer.start)} until ${LeuvenPrayerTimes.formatTime(renderedPrayer.end)}`
+    : "";
   return `
-    <button class="transition-banner" type="button" data-action="start-wudu"${isActive ? " disabled" : ""}>
-      <span class="transition-banner-copy">
-        <span class="transition-banner-label">${hour} transition hour</span>
-        <span class="transition-banner-title">${isActive ? "Keep wudu · In progress" : "Keep wudu"}</span>
-      </span>
-      <span class="transition-banner-arrow" aria-hidden="true">${isActive ? "✓" : "↗"}</span>
-    </button>
+    <div class="transition-banner">
+      ${intention ? `<input class="transition-banner-checkbox" type="checkbox" data-intention-id="${escapeHTML(intention.id)}" aria-label="${isDone ? "Mark as not done" : "Mark as done"}: ${escapeHTML(intention.text)}"${isDone ? " checked" : ""}>` : ""}
+      <button class="transition-banner-start" type="button" data-action="${showPrayer ? "start-prayer" : "start-wudu"}"${showPrayer ? ` data-id="${escapeHTML(intention.id)}"` : ""}${startDisabled ? " disabled" : ""}>
+        <span class="transition-banner-copy">
+          <span class="transition-banner-label">${[transition, prayer].filter(Boolean).join(" · ")}</span>
+          <span class="transition-banner-title">${escapeHTML(intention?.text || "Keep wudu")}${isActive ? " · In progress" : isDone ? " · Done" : ""}</span>
+          ${renderedPrayerSchedule ? `<span class="transition-banner-detail">Leuven · ${renderedPrayerSchedule.method} · Shafi’i</span>` : ""}
+        </span>
+        <span class="transition-banner-arrow" aria-hidden="true">${isActive || isDone ? "✓" : "↗"}</span>
+      </button>
+    </div>
   `;
 }
 
@@ -689,24 +750,18 @@ function getIntentionSortOrder(intention) {
   return intention.dueDate < getLocalDateKey() ? 1 : 0;
 }
 
-function getGoogleCalendarUrl(intention) {
-  const dateKey = /^\d{4}-\d{2}-\d{2}$/.test(intention.dueDate || "")
-    ? intention.dueDate
-    : getLocalDateKey();
-  const [year, month, day] = dateKey.split("-").map(Number);
-  const nextDay = new Date(Date.UTC(year, month - 1, day + 1));
-  const endDate = [
-    nextDay.getUTCFullYear(),
-    String(nextDay.getUTCMonth() + 1).padStart(2, "0"),
-    String(nextDay.getUTCDate()).padStart(2, "0"),
-  ].join("");
-  const startDate = dateKey.replaceAll("-", "");
-  const url = new URL("https://calendar.google.com/calendar/render");
-  url.searchParams.set("action", "TEMPLATE");
-  url.searchParams.set("text", intention.text);
-  url.searchParams.set("dates", `${startDate}/${endDate}`);
-  if (intention.notes) url.searchParams.set("details", intention.notes);
-  return url.toString();
+function getGoogleTaskEditUrl(task) {
+  if (typeof task.webViewLink !== "string") return null;
+  try {
+    const url = new URL(task.webViewLink);
+    if (url.protocol === "https:" && !url.username && !url.password
+        && ["tasks.google.com", "calendar.google.com", "mail.google.com"].includes(url.hostname)) {
+      return url.href;
+    }
+  } catch {
+    return null;
+  }
+  return null;
 }
 
 function renderActive() {
@@ -759,8 +814,8 @@ function startIntention(text, existingId) {
     id = saved?.id || crypto.randomUUID();
     if (!saved) state.intentions.push({ id, text: intention, createdAt: Date.now() });
   }
-  setIntentionCompletion(id, false);
   state.active = { id, text: intention, startedAt: Date.now() };
+  setIntentionCompletion(id, false);
   renderActive();
   requestScreenWakeLock();
 }
@@ -773,8 +828,9 @@ function completeIntention() {
     completedAt: Date.now(),
     durationMs: Date.now() - state.active.startedAt,
   });
-  setIntentionCompletion(state.active.id, true);
+  const completedId = state.active.id;
   state.active = null;
+  setIntentionCompletion(completedId, true);
   releaseScreenWakeLock();
   renderHome();
   showNotice("Intention complete. Thank yourself for showing up.");
@@ -799,9 +855,21 @@ app.addEventListener("click", (event) => {
       if (saved) startIntention(saved.text, saved.id);
       break;
     }
+    case "edit-task-unavailable":
+      showNotice("Google did not provide an edit link for this task. Try syncing again or open Google Tasks.");
+      break;
     case "start-wudu": {
       const intention = state.intentions.find((item) => item.text.toLowerCase() === "keep wudu");
       if (intention && state.active?.id !== intention.id) startIntention(intention.text, intention.id);
+      break;
+    }
+    case "start-prayer": {
+      const intention = state.intentions.find((item) => item.id === button.dataset.id && item.id === renderedPrayer?.key);
+      const wudu = state.intentions.find((item) => item.text.toLowerCase() === "keep wudu");
+      if (intention && wudu && state.completedIntentions.includes(wudu.id)
+          && !state.completedIntentions.includes(intention.id) && state.active?.id !== intention.id) {
+        startIntention(intention.text, intention.id);
+      }
       break;
     }
     case "complete":
@@ -821,9 +889,14 @@ app.addEventListener("change", (event) => {
   const checkbox = event.target.closest("[data-intention-id]");
   if (!checkbox) return;
   const { intentionId } = checkbox.dataset;
+  if (checkbox.checked && state.active?.id === intentionId) {
+    completeIntention();
+    return;
+  }
   setIntentionCompletion(intentionId, checkbox.checked);
   syncGoogleTaskCompletion(intentionId, checkbox.checked);
-  renderHome();
+  if (state.active) renderActive();
+  else renderHome();
 });
 
 form.addEventListener("submit", (event) => {
@@ -850,10 +923,7 @@ document.addEventListener("visibilitychange", () => {
   else if (document.visibilityState !== "visible") releaseScreenWakeLock();
 });
 
-renderedTransitionWindow = getTransitionWindowKey();
-if (renderedTransitionWindow) ensureTransitionIntention(renderedTransitionWindow);
-if (state.active) renderActive();
-else renderHome();
+refreshTransitionHour();
 setInterval(updateTimer, 1000);
 setInterval(refreshTransitionHour, 30_000);
 if (state.active) requestScreenWakeLock();

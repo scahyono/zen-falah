@@ -1,9 +1,11 @@
-const CACHE_NAME = "zenfalah-static-v8";
+const CACHE_NAME = "zenfalah-static-v13";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./styles.css",
   "./app.js",
+  "./prayer-times.js",
+  "./vendor/adhan.umd.min.js",
   "./manifest.webmanifest",
   "./icon.svg",
 ];

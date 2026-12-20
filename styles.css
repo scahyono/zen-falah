@@ -107,24 +107,37 @@ button { color: inherit; }
 .transition-banner {
   width: 100%;
   margin-bottom: 24px;
-  padding: 15px 19px;
+  padding-left: 19px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 12px;
   border: 1px solid #d9e1d5;
   border-radius: 12px;
   background: #edf2eb;
   color: var(--green-dark);
-  cursor: pointer;
-  text-align: left;
   transition: background .18s ease, border-color .18s ease, transform .18s ease;
 }
-.transition-banner:hover:not(:disabled) { transform: translateY(-1px); border-color: #bdcbb9; background: #e7eee4; }
-.transition-banner:focus-visible { outline: 3px solid rgba(73, 98, 79, .28); outline-offset: 3px; }
-.transition-banner:disabled { cursor: default; }
+.transition-banner:hover { border-color: #bdcbb9; background: #e7eee4; }
+.transition-banner-checkbox { width: 18px; height: 18px; flex: 0 0 auto; margin: 0; accent-color: var(--green); cursor: pointer; }
+.transition-banner-start {
+  min-width: 0;
+  flex: 1;
+  padding: 15px 19px 15px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+}
+.transition-banner-checkbox:focus-visible, .transition-banner-start:focus-visible { outline: 3px solid rgba(73, 98, 79, .28); outline-offset: 3px; }
+.transition-banner-start:disabled { cursor: default; }
 .transition-banner-copy { display: grid; gap: 4px; }
 .transition-banner-label { color: #788675; font-size: 9px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
 .transition-banner-title { font-family: Georgia, serif; font-size: 18px; }
+.transition-banner-detail { color: #667763; font-size: 11px; }
 .transition-banner-arrow { color: var(--green); font-size: 18px; }
 
 .welcome { text-align: center; }
@@ -203,7 +216,7 @@ h1, h2, p { margin-top: 0; }
   transition: background .18s ease, border-color .18s ease, transform .18s ease;
 }
 .button:hover { transform: translateY(-1px); }
-.button:focus-visible, .saved-intention-start:focus-visible, .saved-intention-checkbox:focus-visible, .saved-intention-calendar:focus-visible, .dialog-close:focus-visible {
+.button:focus-visible, .saved-intention-start:focus-visible, .saved-intention-checkbox:focus-visible, .saved-intention-edit:focus-visible, .dialog-close:focus-visible {
   outline: 3px solid rgba(73, 98, 79, .28);
   outline-offset: 3px;
 }
@@ -256,18 +269,22 @@ h1, h2, p { margin-top: 0; }
   cursor: pointer;
   text-align: left;
 }
-.saved-intention-calendar {
+.saved-intention-edit {
   width: 32px;
   height: 32px;
   flex: 0 0 auto;
   display: grid;
   place-items: center;
+  padding: 0;
+  border: 0;
   border-radius: 6px;
+  background: transparent;
   color: inherit;
+  cursor: pointer;
   font-size: 17px;
   text-decoration: none;
 }
-.saved-intention-calendar:hover { background: #edf2eb; }
+.saved-intention-edit:hover { background: #edf2eb; }
 .saved-intention-label { overflow: hidden; color: #4a5048; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 .saved-intention.is-done .saved-intention-label { color: #8e9588; text-decoration: line-through; }
 .saved-intention-arrow { color: var(--green); font-size: 15px; }
