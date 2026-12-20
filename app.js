@@ -1,4 +1,4 @@
-const STORAGE_KEY = "stillpoint-state-v1";
+const STORAGE_KEY = "zenfalah-state-v1";
 
 const app = document.querySelector("#app");
 const dialog = document.querySelector("#intention-dialog");
@@ -12,7 +12,7 @@ const tasksAuthorize = document.querySelector("#tasks-authorize");
 const tasksStatus = document.querySelector("#tasks-status");
 const GOOGLE_CLIENT_ID = "831114780318-ni18da68o1qg5p62o8mu0b8l85468r9p.apps.googleusercontent.com";
 const GOOGLE_TASKS_SCOPE = "https://www.googleapis.com/auth/tasks";
-const TASKS_DB_NAME = "stillpoint-google-tasks";
+const TASKS_DB_NAME = "zenfalah-google-tasks";
 const TASKS_STORE_NAME = "dailyTasks";
 const afrobeatLoop = {
   bpm: 100,
@@ -125,7 +125,7 @@ function openTasksDatabase() {
     };
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error || new Error("Could not open local task storage."));
-    request.onblocked = () => reject(new Error("Local task storage is blocked by another tab. Close other Stillpoint tabs and try again."));
+    request.onblocked = () => reject(new Error("Local task storage is blocked by another tab. Close other Zenfalah tabs and try again."));
   });
 }
 
