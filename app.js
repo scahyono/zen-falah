@@ -36,12 +36,13 @@ function loadState() {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
     return {
       intentions: Array.isArray(saved.intentions) ? saved.intentions.filter((item) => item && typeof item.id === "string" && typeof item.text === "string") : [],
+      completedIntentions: Array.isArray(saved.completedIntentions) ? [...new Set(saved.completedIntentions.filter((id) => typeof id === "string"))] : [],
       sessions: Array.isArray(saved.sessions) ? saved.sessions.filter((item) => item && typeof item.completedAt === "number") : [],
       active: saved.active && typeof saved.active.text === "string" && typeof saved.active.startedAt === "number" ? saved.active : null,
     };
   } catch {
     showNotice("Your saved focus data could not be read on this device.");
-    return { intentions: [], sessions: [], active: null };
+    return { intentions: [], completedIntentions: [], sessions: [], active: null };
   }
 }
 
@@ -502,7 +503,9 @@ function completedToday() {
 }
 
 function renderHome() {
-  const savedIntentions = [...state.intentions, ...todayGoogleTasks];
+  const savedIntentions = [...state.intentions, ...todayGoogleTasks]
+    .reverse()
+    .sort((a, b) => getIntentionSortOrder(a) - getIntentionSortOrder(b));
   const hasSaved = savedIntentions.length > 0;
   app.innerHTML = `
     <section class="welcome">
@@ -526,16 +529,33 @@ function renderHome() {
       <div class="saved-list" hidden>
         <p class="saved-list-title">Your saved intentions</p>
         ${hasSaved
-          ? `<div class="saved-options">${savedIntentions.slice().reverse().map((item) => `
-              <button class="saved-intention" type="button" data-action="start-saved" data-id="${escapeHTML(item.id)}">
-                <span class="saved-intention-label">${escapeHTML(item.text)}</span>${item.googleTask ? `<span class="saved-intention-tag">${item.dueDate === null ? "NO DATE" : item.dueDate < getLocalDateKey() ? "OVERDUE" : "TODAY"}</span>` : ""}<span class="saved-intention-arrow" aria-hidden="true">↗</span>
-              </button>`).join("")}</div>`
+          ? `<div class="saved-options">${savedIntentions.map((item) => {
+            const done = state.completedIntentions.includes(item.id);
+            const tag = done
+              ? "DONE"
+              : item.googleTask
+                ? item.dueDate === null ? "NO DATE" : item.dueDate < getLocalDateKey() ? "OVERDUE" : "TODAY"
+                : "";
+            return `
+              <div class="saved-intention${done ? " is-done" : ""}">
+                <input class="saved-intention-checkbox" type="checkbox" data-intention-id="${escapeHTML(item.id)}" aria-label="${done ? "Mark as not done" : "Mark as done"}: ${escapeHTML(item.text)}"${done ? " checked" : ""}>
+                <button class="saved-intention-start" type="button" data-action="start-saved" data-id="${escapeHTML(item.id)}">
+                  <span class="saved-intention-label">${escapeHTML(item.text)}</span>${tag ? `<span class="saved-intention-tag">${tag}</span>` : ""}<span class="saved-intention-arrow" aria-hidden="true">↗</span>
+                </button>
+              </div>`;
+          }).join("")}</div>`
           : '<p class="empty-list">Nothing saved just yet. Set your first intention and it will be here next time.</p>'}
       </div>
     </section>
     <p class="footnote"><span aria-hidden="true">✳</span> No goals to hit. No rush. Just you and what matters.</p>
     ${completedToday() ? `<div class="summary"><span class="summary-mark" aria-hidden="true">✓</span><span><strong>${completedToday()} ${completedToday() === 1 ? "moment" : "moments"}</strong> of focus today</span></div>` : ""}
   `;
+}
+
+function getIntentionSortOrder(intention) {
+  if (state.completedIntentions.includes(intention.id)) return 3;
+  if (!intention.dueDate) return 2;
+  return intention.dueDate < getLocalDateKey() ? 1 : 0;
 }
 
 function renderActive() {
@@ -587,6 +607,7 @@ function startIntention(text, existingId) {
     id = saved?.id || crypto.randomUUID();
     if (!saved) state.intentions.push({ id, text: intention, createdAt: Date.now() });
   }
+  state.completedIntentions = state.completedIntentions.filter((completedId) => completedId !== id);
   state.active = { id, text: intention, startedAt: Date.now() };
   saveState();
   renderActive();
@@ -601,6 +622,7 @@ function completeIntention() {
     completedAt: Date.now(),
     durationMs: Date.now() - state.active.startedAt,
   });
+  if (!state.completedIntentions.includes(state.active.id)) state.completedIntentions.push(state.active.id);
   state.active = null;
   releaseScreenWakeLock();
   saveState();
@@ -638,6 +660,19 @@ app.addEventListener("click", (event) => {
       showNotice("Timer reset. Choose another intention whenever you’re ready.");
       break;
   }
+});
+
+app.addEventListener("change", (event) => {
+  const checkbox = event.target.closest("[data-intention-id]");
+  if (!checkbox) return;
+  const { intentionId } = checkbox.dataset;
+  if (checkbox.checked && !state.completedIntentions.includes(intentionId)) {
+    state.completedIntentions.push(intentionId);
+  } else if (!checkbox.checked) {
+    state.completedIntentions = state.completedIntentions.filter((id) => id !== intentionId);
+  }
+  saveState();
+  renderHome();
 });
 
 form.addEventListener("submit", (event) => {
