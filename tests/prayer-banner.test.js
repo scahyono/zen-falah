@@ -19,6 +19,7 @@ function createApp(storage, clock, getCurrent = () => prayerTimes.getCurrent(new
         classList: { add() {}, remove() {} },
         addEventListener(event, handler) { this.handlers[event] = handler; },
         querySelector() { return selector === "#tasks-authorize" ? { textContent: "" } : null; },
+        querySelectorAll() { return []; },
       });
     }
     return elements.get(selector);
@@ -232,6 +233,34 @@ test("edit icons appear only for synced tasks and use safe task links", () => {
   assert.doesNotMatch(view.app.innerHTML, /href="javascript:/);
   view.click("edit-task-unavailable");
   assert.match(view.notice.textContent, /Google did not provide an edit link/);
+});
+
+test("stars sort saved and Google intentions first and persist across reloads and task refreshes", () => {
+  const storage = {};
+  const clock = { now: Date.parse("2026-01-15T11:55:00Z") };
+  let view = createApp(storage, clock);
+  view.value(`state.intentions.push(
+    { id: "local", text: "Local intention" },
+    { id: "other", text: "Other intention" }
+  ); todayGoogleTasks = [{ id: "google:list:1", text: "Google task", googleTask: true, dueDate: null }]; renderHome();`);
+  view.check("local", true);
+  view.click("toggle-star", "local");
+  assert.match(view.app.innerHTML, /aria-expanded="true"/);
+  assert.match(view.app.innerHTML, /<div class="saved-list">/);
+  assert.match(view.app.innerHTML, /class="saved-intention-checkbox"[^>]*data-intention-id="local"[^>]*>\s*<button class="saved-intention-star"[^>]*aria-label="Unstar Local intention" aria-pressed="true"/);
+  assert.ok(view.app.innerHTML.indexOf('data-id="local"') < view.app.innerHTML.indexOf('data-id="other"'));
+  view.click("toggle-star", "google:list:1");
+  view = createApp(storage, clock);
+  view.value(`todayGoogleTasks = [{ id: "google:list:1", text: "Refreshed Google task", googleTask: true, dueDate: null }]; renderHome();`);
+  assert.match(view.app.innerHTML, /aria-label="Unstar Refreshed Google task" aria-pressed="true"/);
+  assert.ok(view.app.innerHTML.indexOf('data-id="google:list:1"') < view.app.innerHTML.indexOf('data-id="other"'));
+  assert.ok(view.app.innerHTML.indexOf('data-id="local"') < view.app.innerHTML.indexOf('data-id="other"'));
+  view.click("toggle-star", "local");
+  assert.match(view.app.innerHTML, /aria-label="Star Local intention" aria-pressed="false"/);
+  assert.ok(view.app.innerHTML.indexOf('data-id="google:list:1"') < view.app.innerHTML.indexOf('data-id="local"'));
+  view = createApp(storage, clock);
+  assert.equal(view.value('state.starredIntentions.includes("local")'), false);
+  assert.equal(view.value('state.starredIntentions.includes("google:list:1")'), true);
 });
 
 test("sync preserves Google's task web link in the cache and edit button", async () => {

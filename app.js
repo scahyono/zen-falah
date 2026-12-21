@@ -49,6 +49,9 @@ function loadState() {
     return {
       intentions: Array.isArray(saved.intentions) ? saved.intentions.filter((item) => item && typeof item.id === "string" && typeof item.text === "string") : [],
       completedIntentions,
+      starredIntentions: Array.isArray(saved.starredIntentions)
+        ? [...new Set(saved.starredIntentions.filter((id) => typeof id === "string"))]
+        : [],
       completionChanges,
       sessions: Array.isArray(saved.sessions) ? saved.sessions.filter((item) => item && typeof item.completedAt === "number") : [],
       active: saved.active && typeof saved.active.text === "string" && typeof saved.active.startedAt === "number" ? saved.active : null,
@@ -58,7 +61,7 @@ function loadState() {
     };
   } catch {
     showNotice("Your saved focus data could not be read on this device.");
-    return { intentions: [], completedIntentions: [], completionChanges: {}, sessions: [], active: null, transitionWindows: {} };
+    return { intentions: [], completedIntentions: [], starredIntentions: [], completionChanges: {}, sessions: [], active: null, transitionWindows: {} };
   }
 }
 
@@ -655,10 +658,11 @@ function completedToday() {
   }).length;
 }
 
-function renderHome() {
+function renderHome(savedListOpen = false) {
   const savedIntentions = [...state.intentions.filter((item) => !item.prayerDate || item.prayerDate === renderedPrayerDate), ...todayGoogleTasks]
     .reverse()
-    .sort((a, b) => getIntentionSortOrder(a) - getIntentionSortOrder(b));
+    .sort((a, b) => Number(state.starredIntentions.includes(b.id)) - Number(state.starredIntentions.includes(a.id))
+      || getIntentionSortOrder(a) - getIntentionSortOrder(b));
   const hasSaved = savedIntentions.length > 0;
   app.innerHTML = `
     ${transitionBannerMarkup()}
@@ -676,15 +680,16 @@ function renderHome() {
         <button class="button button-primary" type="button" data-action="add">
           <span class="button-icon" aria-hidden="true">＋</span><span>Set a new intention</span>
         </button>
-        <button class="button button-secondary" type="button" data-action="toggle-saved" aria-expanded="false">
+        <button class="button button-secondary" type="button" data-action="toggle-saved" aria-expanded="${savedListOpen}">
           <span class="button-icon" aria-hidden="true">◷</span><span>Choose a saved intention</span>
         </button>
       </div>
-      <div class="saved-list" hidden>
+      <div class="saved-list"${savedListOpen ? "" : " hidden"}>
         <p class="saved-list-title">Your saved intentions</p>
         ${hasSaved
           ? `<div class="saved-options">${savedIntentions.map((item) => {
             const done = state.completedIntentions.includes(item.id);
+            const starred = state.starredIntentions.includes(item.id);
             const editUrl = item.googleTask ? getGoogleTaskEditUrl(item) : null;
             const tag = done
               ? "DONE"
@@ -694,6 +699,7 @@ function renderHome() {
             return `
               <div class="saved-intention${done ? " is-done" : ""}">
                 <input class="saved-intention-checkbox" type="checkbox" data-intention-id="${escapeHTML(item.id)}" aria-label="${done ? "Mark as not done" : "Mark as done"}: ${escapeHTML(item.text)}"${done ? " checked" : ""}>
+                <button class="saved-intention-star" type="button" data-action="toggle-star" data-id="${escapeHTML(item.id)}" aria-label="${starred ? "Unstar" : "Star"} ${escapeHTML(item.text)}" aria-pressed="${starred}" title="${starred ? "Unstar" : "Star"} intention">⭐</button>
                 ${item.googleTask
                   ? editUrl
                     ? `<a class="saved-intention-edit" href="${escapeHTML(editUrl)}" target="_blank" rel="noopener noreferrer" aria-label="Edit ${escapeHTML(item.text)} in Google Tasks" title="Edit in Google Tasks">✏️</a>`
@@ -853,6 +859,17 @@ app.addEventListener("click", (event) => {
     case "start-saved": {
       const saved = [...state.intentions, ...todayGoogleTasks].find((item) => item.id === button.dataset.id);
       if (saved) startIntention(saved.text, saved.id);
+      break;
+    }
+    case "toggle-star": {
+      const { id } = button.dataset;
+      state.starredIntentions = state.starredIntentions.includes(id)
+        ? state.starredIntentions.filter((starredId) => starredId !== id)
+        : [...state.starredIntentions, id];
+      saveState();
+      renderHome(true);
+      [...app.querySelectorAll('[data-action="toggle-star"]')]
+        .find((star) => star.dataset.id === id)?.focus();
       break;
     }
     case "edit-task-unavailable":
