@@ -216,7 +216,7 @@ h1, h2, p { margin-top: 0; }
   transition: background .18s ease, border-color .18s ease, transform .18s ease;
 }
 .button:hover { transform: translateY(-1px); }
-.button:focus-visible, .saved-intention-start:focus-visible, .saved-intention-checkbox:focus-visible, .saved-intention-edit:focus-visible, .dialog-close:focus-visible {
+.button:focus-visible, .saved-intention-start:focus-visible, .saved-intention-checkbox:focus-visible, .saved-intention-star:focus-visible, .saved-intention-edit:focus-visible, .dialog-close:focus-visible {
   outline: 3px solid rgba(73, 98, 79, .28);
   outline-offset: 3px;
 }
@@ -269,7 +269,7 @@ h1, h2, p { margin-top: 0; }
   cursor: pointer;
   text-align: left;
 }
-.saved-intention-edit {
+.saved-intention-star, .saved-intention-edit {
   width: 32px;
   height: 32px;
   flex: 0 0 auto;
@@ -284,7 +284,8 @@ h1, h2, p { margin-top: 0; }
   font-size: 17px;
   text-decoration: none;
 }
-.saved-intention-edit:hover { background: #edf2eb; }
+.saved-intention-star[aria-pressed="false"] { filter: grayscale(1); opacity: .5; }
+.saved-intention-star:hover, .saved-intention-edit:hover { background: #edf2eb; }
 .saved-intention-label { overflow: hidden; color: #4a5048; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 .saved-intention.is-done .saved-intention-label { color: #8e9588; text-decoration: line-through; }
 .saved-intention-arrow { color: var(--green); font-size: 15px; }
