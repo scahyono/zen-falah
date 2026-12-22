@@ -674,7 +674,7 @@ function renderHome(savedListOpen = false) {
     <section class="focus-card" aria-labelledby="focus-title">
       <div class="card-heading">
         <div class="eyebrow">Your next small step</div>
-        <h2 id="focus-title">What feels important right now?</h2>
+        <h2 id="focus-title">To mend, to strive or to let go?</h2>
       </div>
       <div class="actions">
         <button class="button button-primary" type="button" data-action="add">
