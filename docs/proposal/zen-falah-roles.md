@@ -221,19 +221,72 @@ Required behavior:
 - role metadata is stored locally unless a future sync explicitly adopts it;
 - role names can be renamed or disabled without deleting the underlying intention.
 
-## Open questions
+## Questions, doubts, and gaps — answered
 
-1. ~~Should “Anchor” include rest and release, or should “let go” remain a separate fourth concept?~~ Resolved: Anchor / Musallim is the zen part of ZenFalah, so rest, release, and letting go live inside Anchor.
-2. How should “Musallim” be spelled and glossed so it is not confused with “Muslim”, given that it carries the zen half of the name?
-3. Should Muslih and Muflih be used in the interface, or only in an explanatory philosophy section?
-4. Should roles be a visible choice for intentions, or used only to organize copy and future insights?
-5. How should the product avoid implying that productivity is the main expression of Islamic success?
+### 1. How should "Musallim" be spelled and glossed?
+
+**Decision: keep "Musallim" (مُسَلِّم), always glossed on first use as "the one who brings peace — who entrusts and lets go."**
+
+Research basis: the exact active participle *musallim* does not appear in the Qur'an. The Qur'an uses the Form II verb *sallama* (to hand over, deliver, greet, pray for peace), its verbal noun *taslim*, and the passive participle *musallamah* ("sound, free from defect", 2:71), while *muslim* is the Form IV participle of *aslama*, "to submit oneself". Musallim is therefore a regular Arabic derivation from the root s-l-m, not a Qur'anic title, and the product must say so rather than imply otherwise. The meaning shift is a feature, not a defect: a muslim submits himself; a musallim hands something over and brings peace to a moment — which is precisely Anchor's job. The residual risk is confusion with "Muslim" and the everyday reading "the one who says salaam"; the gloss resolves both. Do not use the spelling "Mussalim" in product copy; one canonical transliteration, with diacritics (Musallim) in the glossary.
+
+### 2. Should Muslih and Muflih appear in the interface, or only in philosophy?
+
+**Decision: English first in the interface (Anchor / Mender / Striver); Arabic names in one quiet "about the language" view and as optional subtitles, never as required vocabulary.**
+
+Research basis: *muslih* and *muflih* do have Qur'anic footing — *muslihun* ("reformers", e.g. 2:11, where the word is even used ironically by those causing corruption, a warning against cosmetic relabelling) and *al-muflihun* ("the successful", e.g. 2:5, 23:1) — so they are safer public labels than Musallim. But the interface must remain understandable to a first-time user in thirty seconds (the toothbrush test). Arabic-first labels would raise the entry cost and risk turning a practice into an identity badge. The glossary carries the depth; the buttons carry the clarity.
+
+### 3. Should roles be a visible choice for intentions?
+
+**Decision: yes, but as an optional one-tap lens at the start of an intention — never a required field, never inferred, never scored.**
+
+Research basis: implementation-intention research (Gollwitzer & Sheeran) shows that linking a concrete cue to a concrete response ("if X, then I will Y") improves follow-through, with a small-but-real effect in recent corrected meta-analysis. Choosing a role is exactly that cue-binding act: "this moment is for mending" pre-decides the response to drift. But the same literature warns the effect is modest and depends on genuine intention; a forced taxonomy would add friction without adding intention. So: three quiet chips (Anchor / Mender / Striver), skippable, stored locally per the taxonomy above, shown back only as gentle reflection ("this week: mostly mending"), never as levels, streaks, or rankings.
+
+### 4. How does the product avoid implying productivity is Islamic success?
+
+**Decision: define success in copy as flourishing and return, measure only returns, and let Anchor and Mender count as complete outcomes equal to Striver.**
+
+Research basis: Qur'anic *falah* is tied to prayer, purification, keeping trusts and promises, and turning away from idle talk (23:1–9) — not output volume. The current copy already does this well ("No goals to hit. No rush.", moments of focus rather than tasks completed). Guardrails: never show productivity statistics, never rank roles, never use "achieve/unlock/level" language, and keep the completed-moments count as a witness, not a score. If a future insight view exists, it reports balance and return ("you came back"), not throughput.
+
+### 5. Is stripping the heavy parts of the three traditions a problem?
+
+**Decision: no, provided ZenFalah remains a doorway, not a replacement — explicit distillation, pointing back to sources, judged by fruits.**
+
+Research basis: each tradition itself authorises a small beginning — the hadith that the most beloved deeds are the most consistent even if small; Neo-Confucian elementary learning before the Great Learning, and Wang Yangming's unity of knowledge and action, where rectifying the intention in the affair at hand is the practice; and the Fourth Way's own definition as work on all three centres within ordinary life, without monastery or renunciation, where self-remembering succeeds only for minutes at a time and the return is the practice. The heavy parts remain load-bearing in their own domains; ZenFalah extracts the moment-sized practice and must keep pointing back to prayer, family, work, and community.
+
+### 6. Can a person live the three roles 24/7 without gap?
+
+**Decision: no, and the product must not promise it. The aim is no unclaimable moment, not no gap.**
+
+Sleep, forgetting, and mechanical reaction are assumed by all three source traditions. A gapless day would turn Anchor into self-surveillance. ZenFalah's honest claim is the return: drift, notice, anchor/mend/strive. Sleep itself belongs to Anchor — entrusting the day.
+
+### 7. Is chosen play (e.g. video games) drifting or anchoring?
+
+**Decision: the activity does not decide; the entry and the fruit decide.** Chosen, timed, after duties, without excess or exhaustion, leaving the person refreshed: Anchor. Unchosen, unbounded, avoidant, leaving the person depleted: drift. The product should never moralise activities; it asks only "did I choose this, and how do I feel after?" Cosmetic relabelling of drift as Anchor is the failure mode to guard against — a reframe is real only if it increases responsibility (chosen before or during, bounded, fruitful), as calling a debt *amanah* increases care rather than erasing the debt.
+
+## Purpose–implementation gaps
+
+Audited against the current implementation (`index.html`, `app.js`, `prayer-times.js`, `service-worker.js`, README) on 2026-12-23:
+
+| # | Purpose (proposal) | Implementation today | Gap and recommended fix |
+|---|---|---|---|
+| 1 | Three roles as lenses | Roles appear nowhere in the UI; only the home line "To mend, to strive or to let go?" | Add optional Anchor/Mender/Striver chips when starting an intention, stored locally; keep the home line. |
+| 2 | Antidote to drifting: notice and return | No return cue; the app waits to be opened. No notifications. | The 6 AM/6 PM wudu banner only shows inside the app. Consider an opt-in, twice-daily gentle reminder aligned to the transition hours — never streak-based. Without a cue, the toothbrush rhythm depends entirely on memory. |
+| 3 | One intention, bounded and chosen | Timer counts up without a chosen bound; completion is binary; Reset discards without trace. | Offer an optional soft bound ("for 15 minutes") and a third ending besides Complete/Reset: "Let go" — closing an intention by entrusting it, recorded as an Anchor moment rather than a failure. |
+| 4 | Judged by fruits, compounding | Sessions record duration and a daily moment count; no reflection, no balance view. | Add a quiet weekly reflection (roles balance, returns made) with no scores. This is where debt, trust, and vitality compounding becomes visible without productivity pressure. |
+| 5 | Mender: repair overdue and broken things | Google Tasks sync surfaces overdue/today/undated tasks — good — but they arrive as an undifferentiated list, sorted overdue-first, which can feel like accusation. | Present synced tasks through the Mender lens ("one thing to mend") with a single suggested next step, not the whole backlog. |
+| 6 | Anchor: prayer and wudu rhythm | Prayer windows are hardcoded to Leuven coordinates, Europe/Brussels, MWL/UOIF by DST, Shafi'i Asr. Correct for the author; wrong silently for anyone else. | Make location and calculation method explicit settings with the current values as defaults, and label times as calculated, may differ from mosque timetables (README already does this; the UI banner shows method but not the caveat). |
+| 7 | Prayer as Anchor, not task | Prayers appear as completable intentions and can be completed early; banner checkbox completes them. | Keep, but visually distinguish prayer from tasks so completion never reads as productivity. Early completion should perhaps be labelled as preparation, not performance. |
+| 8 | Lightweight, low-noise, private | State is local (`localStorage`); PWA shell is cached for offline use. Google Tasks sync is the only external dependency and is opt-in. | Aligned. Document the privacy posture in-app in one line; ensure role metadata, if added, stays local per the taxonomy. |
+| 9 | Toothbrush test: twice daily, thirty seconds | Opening the app to first intention is fast; saved list, stars, edit links, and music add surface area. | Protect the thirty-second path: home screen must always offer one-tap start. Audit every new feature against "does this delay the first intention?" |
+| 10 | Philosophy visible but not prescriptive | No about/glossary view exists; the philosophy lives only in this proposal. | Add one quiet "About ZenFalah" page: antidote to drifting, the three roles with Arabic glosses and the Musallim honesty note, doorway-not-replacement. No onboarding lecture. |
+
+## Conservative expected gain (for honest copy)
+
+Average contested waking time is roughly 4 hours of traction against 6 hours of distraction, with about 6 hours of maintenance (sleep excluded). ZenFalah's conservative claim is **30 minutes of time reclaimed from distraction plus 1 hour of presence reclaimed within maintenance, per day** — about 182 hours, or roughly 11 waking days, per year. Copy must present this as an estimate of practice, not a promise of outcome. The compounding claim (debt paid, trust rebuilt, vitality restored) may be stated only as direction: small returns, aimed well, accumulate.
 
 ## Recommended decision
 
-Adopt **Anchor**, **Mender**, and **Striver** as the working internal and interface vocabulary.
-
-Use **Musallim**, **Muslih**, and **Muflih** only with a clearly defined glossary or explanatory tooltip. Musallim is conceptually settled — it is the zen half of ZenFalah and the lightweight counterpart of Muslim — but resolve its intended Arabic form and spelling before using it as a public label.
+Adopt **Anchor**, **Mender**, and **Striver** as the interface vocabulary, with **Musallim**, **Muslih**, and **Muflih** glossed in one about view. Musallim is settled as "the one who brings peace", with its non-Qur'anic-participle status stated honestly. Implement gaps 1, 3, and 10 first (role chips, "Let go" ending, about page); they close the largest purpose–implementation distance for the least added weight. Gap 2 (return cue) is the highest-leverage habit feature and should be opt-in and twice-daily at most.
 
 ## Sources and reference points
 
@@ -249,5 +302,10 @@ Use **Musallim**, **Muslih**, and **Muflih** only with a clearly defined glossar
 - Hadith of Jibril (Sahih Muslim 8) — Islam, iman, and ihsan; the Muslim → Mu'min → Muhsin deepening the roles compress
 - Neo-Confucian self-cultivation — rectification of the heart, sincerity (*cheng*), and moral cultivation within ordinary roles (e.g. Zhu Xi; Wang Yangming)
 - G. I. Gurdjieff's Fourth Way, via P. D. Ouspensky, *In Search of the Miraculous* — self-remembering and conscious effort practised within ordinary life
+
+- Gollwitzer & Sheeran (2006), implementation intentions meta-analysis; Sheeran, Listrom & Gollwitzer (2024/2025), corrected synthesis — cue-bound if–then plans have a small but real effect on follow-through
+- Qur'an 2:5, 2:11, 2:71, 23:1–9 — al-muflihun, muslihun, musallamah, and falah as prayer, purification, and keeping trusts
+- Wang Yangming, *Questions on the Great Learning* — rectifying intentions as they arise; unity of knowledge and action
+- Ouspensky, *In Search of the Miraculous* — self-remembering succeeds for minutes at a time; the Fourth Way works within ordinary life
 
 These sources are supporting references, not an authoritative theological ruling. A final public-facing statement about Islamic terms may benefit from review by a qualified Arabic or Islamic scholar.
