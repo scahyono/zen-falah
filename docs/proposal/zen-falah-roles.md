@@ -12,6 +12,8 @@ This proposal documents a possible vocabulary for ZenFalah:
 - **Mender / Muslih** — repair and improve what is broken
 - **Striver / Muflih** — pursue meaningful success and attainment
 
+> **ZenFalah is the antidote to drifting.** Drifting is the default; ZenFalah is the return — notice, then anchor, mend, or strive, one intention at a time. It is not a cure for drifting, and it does not promise a gapless day. The gaps will come; the return is the practice.
+
 The pairing is conceptual, not a claim that the English and Arabic terms are standard translations of one another. ZenFalah needs a name system that is understandable in the interface while remaining respectful of the Arabic and Islamic meanings it draws from.
 
 ## Philosophy: a lightweight, focused synthesis
@@ -31,6 +33,12 @@ The three roles compress the classical Islamic deepening of **Muslim → Mu'min 
 | Muhsin — excellence (*ihsan*) | Striver / Muflih | Excellence measured as flourishing: this bore fruit, not merely this was achieved. |
 
 The roles are therefore not claims about who the user is. They are verbs for what a moment asks: entrust, repair, strive.
+
+Stripping the heavy parts of Islam, Neo-Confucianism, and the Fourth Way is only a problem if ZenFalah pretends to replace them. It is a doorway, not a replacement, and three conditions keep it honest:
+
+1. It is explicit that it is a distillation, not the traditions themselves.
+2. It points back toward the sources — prayer, wudu, family, work, community — instead of sealing itself off.
+3. It is judged by fruits: more prayer kept, more ties mended, less drift — not by how profound it feels.
 
 ## Existing product context
 
@@ -91,6 +99,10 @@ The product meaning can be described in plain English:
 - preserve a stable routine;
 - maintain prayer, wudu, and other trusted habits;
 - let go of urgency without abandoning responsibility.
+
+**Musallim: the one who brings peace.** From *sallama* — to hand over, entrust, and send peace — so Anchor is not passive calm. It is peace as something you do to a moment. That gives the three roles one shape: Musallim brings peace to the moment, Muslih brings repair to what is broken, and Muflih brings flourishing to what is growing.
+
+For honesty: the exact active participle *musallim* (مُسَلِّم) does not itself appear in the Qur'an, though its verb and related forms do. It is a regular derivation from the root s-l-m, not a Qur'anic title, and the proposal should say so rather than imply otherwise.
 
 Anchor is the more dependable user-facing name. The Arabic label can be an optional poetic or cultural layer, with a short explanation on first use. Musallim is nevertheless load-bearing rather than decorative: it carries the whole "zen" half of the ZenFalah name, and rest and release belong inside Anchor — "let go" is not a separate fourth concept, it is what Anchor does.
 
@@ -153,6 +165,10 @@ A useful internal order is:
 The order should not imply that Striver is the highest stage or that productivity is the final purpose. Anchor and Mender remain valid complete outcomes; success can mean reconciliation or maintenance rather than accumulation.
 
 ## Product and copy implications
+
+### Pass the toothbrush test
+
+ZenFalah should pass the toothbrush test: used once or twice a day, and life is better for it. The 6 AM and 6 PM "Keep wudu" rhythm already gives it that shape — morning anchor, evening anchor, thirty seconds, no streak to break. The design passes; the habit is the real test. If opening it ever feels like work, it has failed, however good the philosophy is.
 
 ### Keep existing copy for now
 
