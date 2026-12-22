@@ -14,6 +14,24 @@ This proposal documents a possible vocabulary for ZenFalah:
 
 The pairing is conceptual, not a claim that the English and Arabic terms are standard translations of one another. ZenFalah needs a name system that is understandable in the interface while remaining respectful of the Arabic and Islamic meanings it draws from.
 
+## Philosophy: a lightweight, focused synthesis
+
+ZenFalah is a lightweight, focused distillation of three traditions — Islam, Neo-Confucianism, and G. I. Gurdjieff's Fourth Way. "Lightweight" does not mean diluted. It means extracting from each tradition the part a person can actually practise in an ordinary moment, with one intention on a screen, rather than reproducing a whole theology, school, or system:
+
+- **Islam gives the direction.** Falāḥ as the aim, prayer and wudu anchoring the day to something higher than productivity, and success understood as flourishing rather than accumulation.
+- **Neo-Confucianism gives the self-cultivation.** Rectifying the heart, sincerity (*cheng*), and becoming a person through small, repeated acts performed well in one's ordinary roles and relationships — not by withdrawing from them.
+- **The Fourth Way gives the method.** Gurdjieff's path is explicitly a way *within* life: self-remembering and conscious effort practised in the kitchen, the inbox, and the overdue task, without a cave or a monastery. The ordinary day is the school.
+
+The three roles compress the classical Islamic deepening of **Muslim → Mu'min → Muhsin** (submission, faith, excellence — as set out in the Hadith of Jibril) into moment-sized practices:
+
+| Classical stage | ZenFalah role | Lightweight, focused form |
+|---|---|---|
+| Muslim — submission | Anchor / Musallim | "I entrust this moment." Surrender and stillness as an act, not an identity. |
+| Mu'min — faith | Mender / Muslih | Faith turned outward: make one broken thing right. |
+| Muhsin — excellence (*ihsan*) | Striver / Muflih | Excellence measured as flourishing: this bore fruit, not merely this was achieved. |
+
+The roles are therefore not claims about who the user is. They are verbs for what a moment asks: entrust, repair, strive.
+
 ## Existing product context
 
 ZenFalah is currently described in the repository as “Instant calm and forward momentum through a simple, focused intention timer.” The interface is intentionally restrained:
@@ -37,7 +55,9 @@ The three proposed roles can sit above those behaviors rather than replacing the
 
 ## ZenFalah
 
-“ZenFalah” combines a contemporary meditation/focus signal (**zen**) with **falāḥ** (فلاح), an Arabic term for success and prosperity. In Islamic usage, falāḥ is broader than a material or productivity outcome: it includes attaining what is sought and being saved from what is feared, in this life and ultimately in the Hereafter.
+“ZenFalah” combines a contemporary meditation/focus signal (**zen**) with **falāḥ** (فلاح), an Arabic term for success and prosperity. The name itself splits across the roles: **zen is the Anchor / Musallim part** — stillness, surrender, entrusting, letting go — while **falāḥ is the Mender and Striver part** — repairing what is broken and moving toward what matters. Zen is the letting go; falāḥ is what the hands do afterwards.
+
+In Islamic usage, falāḥ is broader than a material or productivity outcome: it includes attaining what is sought and being saved from what is feared, in this life and ultimately in the Hereafter.
 
 The Qur’an repeatedly uses the same root in phrases such as **qad aflaha** (“has attained success”) and **hum al-muflihun** (“they are the successful”). One accessible explanation is that Qur’anic falāḥ includes divine guidance, worldly well-being, spiritual purification, and eternal success.
 
@@ -72,7 +92,7 @@ The product meaning can be described in plain English:
 - maintain prayer, wudu, and other trusted habits;
 - let go of urgency without abandoning responsibility.
 
-Anchor is the more dependable user-facing name. The Arabic label can be an optional poetic or cultural layer, with a short explanation on first use.
+Anchor is the more dependable user-facing name. The Arabic label can be an optional poetic or cultural layer, with a short explanation on first use. Musallim is nevertheless load-bearing rather than decorative: it carries the whole "zen" half of the ZenFalah name, and rest and release belong inside Anchor — "let go" is not a separate fourth concept, it is what Anchor does.
 
 ### Mender / Muslih
 
@@ -187,8 +207,8 @@ Required behavior:
 
 ## Open questions
 
-1. Should “Anchor” include rest and release, or should “let go” remain a separate fourth concept?
-2. Is “Musallim” desirable if the spelling is not widely recognized and can be confused with “Muslim”?
+1. ~~Should “Anchor” include rest and release, or should “let go” remain a separate fourth concept?~~ Resolved: Anchor / Musallim is the zen part of ZenFalah, so rest, release, and letting go live inside Anchor.
+2. How should “Musallim” be spelled and glossed so it is not confused with “Muslim”, given that it carries the zen half of the name?
 3. Should Muslih and Muflih be used in the interface, or only in an explanatory philosophy section?
 4. Should roles be a visible choice for intentions, or used only to organize copy and future insights?
 5. How should the product avoid implying that productivity is the main expression of Islamic success?
@@ -197,7 +217,7 @@ Required behavior:
 
 Adopt **Anchor**, **Mender**, and **Striver** as the working internal and interface vocabulary.
 
-Use **Muslih** and **Muflih** only with a clearly defined glossary or explanatory tooltip. Treat **Musallim** as provisional and resolve the intended Arabic form before using it as a public label.
+Use **Musallim**, **Muslih**, and **Muflih** only with a clearly defined glossary or explanatory tooltip. Musallim is conceptually settled — it is the zen half of ZenFalah and the lightweight counterpart of Muslim — but resolve its intended Arabic form and spelling before using it as a public label.
 
 ## Sources and reference points
 
@@ -210,5 +230,8 @@ Use **Muslih** and **Muflih** only with a clearly defined glossary or explanator
 - [Quranic Arabic root: صلح](https://quranworld.net/root/s-l-h) — reform, righteousness, and rectification
 - [Ibn Qutb — Salih vs Muslih](https://www.ibnqutb.com/p/salih-and-musleh.html) — muslih as active reformer
 - [Adhan JS](https://github.com/batoulapps/adhan-js) — implementation used for the repository’s prayer-time calculations
+- Hadith of Jibril (Sahih Muslim 8) — Islam, iman, and ihsan; the Muslim → Mu'min → Muhsin deepening the roles compress
+- Neo-Confucian self-cultivation — rectification of the heart, sincerity (*cheng*), and moral cultivation within ordinary roles (e.g. Zhu Xi; Wang Yangming)
+- G. I. Gurdjieff's Fourth Way, via P. D. Ouspensky, *In Search of the Miraculous* — self-remembering and conscious effort practised within ordinary life
 
 These sources are supporting references, not an authoritative theological ruling. A final public-facing statement about Islamic terms may benefit from review by a qualified Arabic or Islamic scholar.
