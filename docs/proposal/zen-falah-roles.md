@@ -31,7 +31,7 @@ Sleep belongs to Taslīm: entrusting the day. The aim is no unclaimable moment, 
 
 ### Taslīm — entrusting
 
-The verbal noun of Form II *sallama* (سَلَّمَ): to hand over, entrust, deliver, send peace. Its Qur'anic anchor is *wa-yusallimū taslīmā* — yielding without inner resistance (4:65) — alongside sending peace (33:56). Form II *sallama* (hand over, entrust) is distinct from Form IV *aslama* (submit oneself), the root of Islām and Muslim — the glossary keeps that line. Taslim holds two motions together: holding fast and letting go. The bridge: **anchor in what endures so you can let go of what doesn't.**
+The verbal noun of *sallama* (سَلَّمَ): to hand over, entrust, deliver, send peace. Its Qur'anic anchor is *wa-yusallimū taslīmā* — yielding without inner resistance (4:65) — alongside sending peace (33:56). It shares the root s-l-m with salām and islām. Taslim holds two motions together: holding fast and letting go. The bridge: **anchor in what endures so you can let go of what doesn't.**
 
 In practice: pause rather than react, keep prayer and wudu, rest without guilt, release an overdue thing deliberately instead of carrying it as accusation. Chosen play after duties, without excess or exhaustion, belongs here; unchosen, depleting play is drift. The activity never decides — entry and fruit decide.
 
