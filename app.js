@@ -5,6 +5,7 @@ const dialog = document.querySelector("#intention-dialog");
 const form = document.querySelector("#intention-form");
 const input = document.querySelector("#intention-input");
 const notice = document.querySelector("#notice");
+const modeToggle = document.querySelector("#mode-toggle");
 const musicToggle = document.querySelector("#music-toggle");
 const tasksConnect = document.querySelector("#tasks-connect");
 const tasksDialog = document.querySelector("#tasks-dialog");
@@ -47,6 +48,7 @@ function loadState() {
       if (!completionChanges[id]) completionChanges[id] = { done: true, changedAt: Date.now() };
     });
     return {
+      mode: saved.mode === "iman" ? "iman" : "standard",
       intentions: Array.isArray(saved.intentions) ? saved.intentions.filter((item) => item && typeof item.id === "string" && typeof item.text === "string") : [],
       completedIntentions,
       starredIntentions: Array.isArray(saved.starredIntentions)
@@ -61,7 +63,7 @@ function loadState() {
     };
   } catch {
     showNotice("Your saved focus data could not be read on this device.");
-    return { intentions: [], completedIntentions: [], starredIntentions: [], completionChanges: {}, sessions: [], active: null, transitionWindows: {} };
+    return { mode: "standard", intentions: [], completedIntentions: [], starredIntentions: [], completionChanges: {}, sessions: [], active: null, transitionWindows: {} };
   }
 }
 
@@ -153,6 +155,7 @@ function ensureDailyPrayer(dateKey, name) {
 }
 
 function refreshTransitionHour() {
+  if (state.mode !== "iman") return;
   const windowKey = getTransitionWindowKey();
   let schedule;
   try {
@@ -638,6 +641,32 @@ musicToggle.addEventListener("click", () => {
   else startChillMusic();
 });
 
+function updateModeToggle() {
+  const imanMode = state.mode === "iman";
+  modeToggle.setAttribute("aria-pressed", String(imanMode));
+  modeToggle.setAttribute("aria-label", `Switch to ${imanMode ? "Standard" : "Iman"} mode`);
+  modeToggle.title = `Switch to ${imanMode ? "Standard" : "Iman"} mode`;
+}
+
+modeToggle.addEventListener("click", () => {
+  state.mode = state.mode === "iman" ? "standard" : "iman";
+  saveState();
+  updateModeToggle();
+  if (state.mode === "iman") {
+    refreshTransitionHour();
+    return;
+  }
+  renderedTransitionWindow = null;
+  renderedPrayer = null;
+  renderedPrayerSchedule = null;
+  renderedPrayerDate = null;
+  renderedBannerKey = null;
+  if (state.active) renderActive();
+  else renderHome();
+});
+
+updateModeToggle();
+
 function escapeHTML(value) {
   return value.replace(/[&<>"']/g, (character) => ({
     "&": "&amp;",
@@ -659,7 +688,9 @@ function completedToday() {
 }
 
 function renderHome(savedListOpen = false) {
-  const savedIntentions = [...state.intentions.filter((item) => !item.prayerDate || item.prayerDate === renderedPrayerDate), ...todayGoogleTasks]
+  const savedIntentions = [...state.intentions.filter((item) => state.mode === "iman"
+    ? !item.prayerDate || item.prayerDate === renderedPrayerDate
+    : !item.prayerDate && item.text.toLowerCase() !== "keep wudu"), ...todayGoogleTasks]
     .reverse()
     .sort((a, b) => Number(state.starredIntentions.includes(b.id)) - Number(state.starredIntentions.includes(a.id))
       || getIntentionSortOrder(a) - getIntentionSortOrder(b));
@@ -719,7 +750,7 @@ function renderHome(savedListOpen = false) {
 }
 
 function transitionBannerMarkup() {
-  if (!renderedTransitionWindow && !renderedPrayer) return "";
+  if (state.mode !== "iman" || (!renderedTransitionWindow && !renderedPrayer)) return "";
   const wudu = state.intentions.find((item) => item.text.toLowerCase() === "keep wudu");
   const prayerIntention = renderedPrayer && state.intentions.find((item) => item.id === renderedPrayer.key);
   const showPrayer = prayerIntention && wudu && state.completedIntentions.includes(wudu.id);
@@ -876,11 +907,13 @@ app.addEventListener("click", (event) => {
       showNotice("Google did not provide an edit link for this task. Try syncing again or open Google Tasks.");
       break;
     case "start-wudu": {
+      if (state.mode !== "iman") break;
       const intention = state.intentions.find((item) => item.text.toLowerCase() === "keep wudu");
       if (intention && state.active?.id !== intention.id) startIntention(intention.text, intention.id);
       break;
     }
     case "start-prayer": {
+      if (state.mode !== "iman") break;
       const intention = state.intentions.find((item) => item.id === button.dataset.id && item.id === renderedPrayer?.key);
       const wudu = state.intentions.find((item) => item.text.toLowerCase() === "keep wudu");
       if (intention && wudu && state.completedIntentions.includes(wudu.id)

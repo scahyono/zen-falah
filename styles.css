@@ -80,7 +80,7 @@ button { color: inherit; }
 .tasks-connect:hover { border-color: #cbd4c8; background: white; }
 .tasks-connect:focus-visible { outline: 3px solid rgba(73, 98, 79, .28); outline-offset: 3px; }
 .tasks-connect span:first-child { color: var(--green); font-size: 14px; }
-.music-toggle {
+.music-toggle, .mode-toggle {
   width: 40px;
   height: 40px;
   display: grid;
@@ -93,9 +93,11 @@ button { color: inherit; }
   font-size: 17px;
   transition: background .18s ease, border-color .18s ease, transform .18s ease;
 }
-.music-toggle:hover { transform: translateY(-1px); border-color: #cbd4c8; background: white; }
+.music-toggle:hover, .mode-toggle:hover { transform: translateY(-1px); border-color: #cbd4c8; background: white; }
 .music-toggle[aria-pressed="true"] { border-color: #bdcbb9; background: var(--green-wash); }
-.music-toggle:focus-visible { outline: 3px solid rgba(73, 98, 79, .28); outline-offset: 3px; }
+.mode-toggle[aria-pressed="true"] { border-color: #bdcbb9; background: var(--green-wash); }
+.music-toggle:focus-visible, .mode-toggle:focus-visible { outline: 3px solid rgba(73, 98, 79, .28); outline-offset: 3px; }
+.mode-toggle svg { width: 18px; height: 18px; fill: currentColor; }
 
 .main-content {
   width: 100%;
@@ -363,7 +365,7 @@ h1, h2, p { margin-top: 0; }
   .topbar { height: 72px; }
   .topbar-tools { gap: 7px; }
   .topbar-note { font-size: 10px; }
-  .music-toggle { width: 36px; height: 36px; }
+  .music-toggle, .mode-toggle { width: 36px; height: 36px; }
   .tasks-connect { min-height: 34px; padding-inline: 9px; font-size: 10px; }
   .main-content { padding: 44px 0 40px; }
   .welcome h1 { font-size: 43px; }
