@@ -5,6 +5,9 @@ const dialog = document.querySelector("#intention-dialog");
 const form = document.querySelector("#intention-form");
 const input = document.querySelector("#intention-input");
 const notice = document.querySelector("#notice");
+const topbarNote = document.querySelector("#topbar-note");
+const dialogEyebrow = document.querySelector("#dialog-eyebrow");
+const intentionSubmitLabel = document.querySelector("#intention-submit-label");
 const modeToggle = document.querySelector("#mode-toggle");
 const musicToggle = document.querySelector("#music-toggle");
 const tasksConnect = document.querySelector("#tasks-connect");
@@ -646,6 +649,9 @@ function updateModeToggle() {
   modeToggle.setAttribute("aria-pressed", String(imanMode));
   modeToggle.setAttribute("aria-label", `Switch to ${imanMode ? "Standard" : "Iman"} mode`);
   modeToggle.title = `Switch to ${imanMode ? "Standard" : "Iman"} mode`;
+  topbarNote.textContent = imanMode ? "One duty at a time, for God alone." : "A little space to focus";
+  dialogEyebrow.textContent = imanMode ? "For His sake?" : "A moment for what matters";
+  intentionSubmitLabel.textContent = imanMode ? "Bismillāh — begin" : "Begin focusing";
 }
 
 modeToggle.addEventListener("click", () => {
@@ -688,6 +694,7 @@ function completedToday() {
 }
 
 function renderHome(savedListOpen = false) {
+  const completedCount = completedToday();
   const savedIntentions = [...state.intentions.filter((item) => state.mode === "iman"
     ? !item.prayerDate || item.prayerDate === renderedPrayerDate
     : !item.prayerDate && item.text.toLowerCase() !== "keep wudu"), ...todayGoogleTasks]
@@ -705,7 +712,7 @@ function renderHome(savedListOpen = false) {
     <section class="focus-card" aria-labelledby="focus-title">
       <div class="card-heading">
         <div class="eyebrow">Your next small step</div>
-        <h2 id="focus-title">To mend, to strive or to let go?</h2>
+        <h2 id="focus-title">${state.mode === "iman" ? "For God alone: mend, grow, or entrust?" : "To mend, to strive or to let go?"}</h2>
       </div>
       <div class="actions">
         <button class="button button-primary" type="button" data-action="add">
@@ -744,8 +751,10 @@ function renderHome(savedListOpen = false) {
           : '<p class="empty-list">Nothing saved just yet. Set your first intention and it will be here next time.</p>'}
       </div>
     </section>
-    <p class="footnote"><span aria-hidden="true">✳</span> No goals to hit. No rush. Just you and what matters.</p>
-    ${completedToday() ? `<div class="summary"><span class="summary-mark" aria-hidden="true">✓</span><span><strong>${completedToday()} ${completedToday() === 1 ? "moment" : "moments"}</strong> of focus today</span></div>` : ""}
+    <p class="footnote"><span aria-hidden="true">✳</span> ${state.mode === "iman" ? "Do what is asked. Leave the verdict to Him." : "No goals to hit. No rush. Just you and what matters."}</p>
+    ${completedCount ? `<div class="summary"><span class="summary-mark" aria-hidden="true">✓</span><span>${state.mode === "iman"
+      ? `<strong>Muḥāsaba</strong> · ${completedCount} ${completedCount === 1 ? "moment" : "moments"} witnessed`
+      : `<strong>${completedCount} ${completedCount === 1 ? "moment" : "moments"}</strong> of focus today`}</span></div>` : ""}
   `;
 }
 
@@ -773,7 +782,7 @@ function transitionBannerMarkup() {
         <span class="transition-banner-copy">
           <span class="transition-banner-label">${[transition, prayer].filter(Boolean).join(" · ")}</span>
           <span class="transition-banner-title">${escapeHTML(intention?.text || "Keep wudu")}${isActive ? " · In progress" : isDone ? " · Done" : ""}</span>
-          ${renderedPrayerSchedule ? `<span class="transition-banner-detail">Leuven · ${renderedPrayerSchedule.method} · Shafi’i</span>` : ""}
+          ${renderedPrayerSchedule ? `<span class="transition-banner-detail">Calculated for Leuven · ${renderedPrayerSchedule.method} · Shafi’i</span>` : ""}
         </span>
         <span class="transition-banner-arrow" aria-hidden="true">${isActive || isDone ? "✓" : "↗"}</span>
       </button>
@@ -819,7 +828,7 @@ function renderActive() {
       </div>
       <div class="active-controls">
         <button class="button button-primary" type="button" data-action="complete">
-          <span aria-hidden="true">✓</span><span>Complete intention</span>
+          <span aria-hidden="true">✓</span><span>${state.mode === "iman" ? "Done — ask acceptance" : "Complete intention"}</span>
         </button>
         <button class="button button-quiet" type="button" data-action="reset">Reset</button>
       </div>
@@ -870,7 +879,9 @@ function completeIntention() {
   setIntentionCompletion(completedId, true);
   releaseScreenWakeLock();
   renderHome();
-  showNotice("Intention complete. Thank yourself for showing up.");
+  showNotice(state.mode === "iman"
+    ? "Alḥamdulillāh · Rabbanā taqabbal minnā"
+    : "Intention complete. Thank yourself for showing up.");
 }
 
 app.addEventListener("click", (event) => {
@@ -973,7 +984,9 @@ document.addEventListener("visibilitychange", () => {
   else if (document.visibilityState !== "visible") releaseScreenWakeLock();
 });
 
-refreshTransitionHour();
+if (state.mode === "iman") refreshTransitionHour();
+else if (state.active) renderActive();
+else renderHome();
 setInterval(updateTimer, 1000);
 setInterval(refreshTransitionHour, 30_000);
 if (state.active) requestScreenWakeLock();

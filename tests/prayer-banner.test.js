@@ -54,6 +54,9 @@ function createApp(storage, clock, getCurrent = () => prayerTimes.getCurrent(new
   return {
     app: element("#app"),
     notice: element("#notice"),
+    topbarNote: element("#topbar-note"),
+    dialogEyebrow: element("#dialog-eyebrow"),
+    intentionSubmitLabel: element("#intention-submit-label"),
     modeToggle: element("#mode-toggle"),
     value: (expression) => vm.runInContext(expression, context),
     refresh: () => vm.runInContext("refreshTransitionHour()", context),
@@ -81,6 +84,8 @@ test("Standard mode is the default and hides Iman features until enabled", () =>
   assert.equal(view.value("state.intentions.length"), 0);
   assert.equal(view.modeToggle.attributes["aria-pressed"], "false");
   assert.doesNotMatch(view.app.innerHTML, /transition-banner|Keep wudu|prayer-2026/);
+  assert.match(view.app.innerHTML, /To mend, to strive or to let go\?/);
+  assert.match(view.app.innerHTML, /No goals to hit\. No rush\. Just you and what matters\./);
 
   view.value('state.intentions.push({ id: "ordinary", text: "Read a book" }); todayGoogleTasks = [{ id: "google:list:1", text: "Google task", googleTask: true, dueDate: null }]; renderHome();');
   assert.match(view.app.innerHTML, /Google task/);
@@ -100,6 +105,36 @@ test("Standard mode is the default and hides Iman features until enabled", () =>
   view = createApp(storage, clock);
   assert.equal(view.value('state.mode'), "standard");
   assert.doesNotMatch(view.app.innerHTML, /transition-banner|Keep wudu|prayer-2026/);
+});
+
+test("Iman mode uses its proposal labels without changing Standard labels", () => {
+  const view = createApp({}, { now: Date.parse("2026-01-15T11:55:00Z") });
+  assert.equal(view.topbarNote.textContent, "A little space to focus");
+  assert.equal(view.dialogEyebrow.textContent, "A moment for what matters");
+  assert.equal(view.intentionSubmitLabel.textContent, "Begin focusing");
+
+  view.clickMode();
+  assert.equal(view.topbarNote.textContent, "One duty at a time, for God alone.");
+  assert.equal(view.dialogEyebrow.textContent, "For His sake?");
+  assert.equal(view.intentionSubmitLabel.textContent, "Bismillāh — begin");
+  assert.match(view.app.innerHTML, /For God alone: mend, grow, or entrust\?/);
+  assert.match(view.app.innerHTML, /Do what is asked\. Leave the verdict to Him\./);
+  assert.match(view.app.innerHTML, /Calculated for Leuven/);
+
+  view.value('state.sessions.push({ completedAt: Date.now() }); renderHome();');
+  assert.match(view.app.innerHTML, /Muḥāsaba/);
+  assert.match(view.app.innerHTML, /1 moment witnessed/);
+  view.value('startIntention("Write");');
+  assert.match(view.app.innerHTML, /Done — ask acceptance/);
+  view.click("complete");
+  assert.equal(view.notice.textContent, "Alḥamdulillāh · Rabbanā taqabbal minnā");
+
+  view.clickMode();
+  assert.equal(view.topbarNote.textContent, "A little space to focus");
+  assert.equal(view.dialogEyebrow.textContent, "A moment for what matters");
+  assert.equal(view.intentionSubmitLabel.textContent, "Begin focusing");
+  assert.match(view.app.innerHTML, /To mend, to strive or to let go\?/);
+  assert.match(view.app.innerHTML, /No goals to hit\. No rush\. Just you and what matters\./);
 });
 
 test("prayer banner starts wudu, preserves completion on reload, and resets at the next prayer", () => {
