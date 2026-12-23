@@ -37,17 +37,17 @@ In practice: pause rather than react, keep prayer and wudu, rest without guilt, 
 
 ### Iṣlāḥ — mending
 
-From the root ṣ-l-ḥ (ص ل ح): reform and reconciliation, the opposite of *fasād*, corruption and spoiling. In practice: turn an overdue item into one next step, correct a missed routine, reconcile a difficult situation, finish what was interrupted. A mend may be partial and repeated; that is still mending.
+Reform and reconciliation, the opposite of *fasād*, corruption and spoiling. In practice: turn an overdue item into one next step, correct a missed routine, reconcile a difficult situation, finish what was interrupted. A mend may be partial and repeated; that is still mending.
 
 ### Falāḥ — flourishing
 
-From the root f-l-ḥ (ف ل ح), an agricultural root: tilling and splitting soil so crops yield. Qur'anic success is described by traits including prayer, zakāh, keeping trusts and promises, and turning from idle talk (23:1–9) — not output volume. Falāḥ therefore cultivates rather than guarantees the harvest: choose one intention, sustain attention, let larger goals emerge from repeatable small steps. Flourishing is never promised and never scored.
+An agricultural word: tilling and splitting soil so crops yield. Qur'anic success is described by traits including prayer, zakāh, keeping trusts and promises, and turning from idle talk (23:1–9) — not output volume. Falāḥ therefore cultivates rather than guarantees the harvest: choose one intention, sustain attention, let larger goals emerge from repeatable small steps. Flourishing is never promised and never scored.
 
 ## Product implications
 
-**Audience first:** ZenFalah is a personal tool first, written so it could travel. Arabic names may lead, with one quiet "About the language" view carrying glosses and roots. No onboarding lecture. If it becomes a public product, revisit glosses, location settings, and onboarding then.
+**Audience first:** ZenFalah is a personal tool first, written so it could travel. Arabic names may lead, with one quiet "About the language" view carrying glosses. No onboarding lecture. If it becomes a public product, revisit glosses, location settings, and onboarding then.
 
-- **Home line: "To mend, to grow, or to let go?"** It does the framing in zero fields. "Grow" replaces hustle-coded "strive", closer to Falāḥ's agricultural root — cultivating without guaranteeing the harvest. "Let go" stays last as a relief valve when tired. No per-intention metadata, no schema, no inference: mapping prayer to Taslīm or overdue work to Iṣlāḥ is illustrative prose, never app logic — an overdue task may need releasing, a missed prayer may need mending.
+- **Home line: "To mend, to grow, or to let go?"** It does the framing in zero fields. "Grow" replaces hustle-coded "strive", closer to Falāḥ's agricultural sense — cultivating without guaranteeing the harvest. "Let go" stays last as a relief valve when tired. No per-intention metadata, no schema, no inference: mapping prayer to Taslīm or overdue work to Iṣlāḥ is illustrative prose, never app logic — an overdue task may need releasing, a missed prayer may need mending.
 - **Add the return.** A single low-friction "Drifted — return" tap during an intention, and a "Let go" ending beside "Complete", with equal visual weight. Returns stay ephemeral — acknowledged in the moment, never surfaced as a counter or streak. "Let go" never completes, deletes, or defers a Google Task: the task stays open in Google Tasks, is released locally for the rest of the day, and may resurface tomorrow only as the single suggested mend, without overdue guilt framing. Deleting or deferring happens explicitly in Google Tasks, via the edit link.
 - **Protect the toothbrush rhythm.** Twice daily, thirty seconds, opening it never feels like work. The 6 AM / 6 PM "Keep wudu" banner and prayer windows stay visually separate from the Google Tasks backlog — never checkboxes you fail — and an evening check-in must not open onto unfinished tasks. Without a cue, the rhythm depends on memory — but a static PWA has no push backend and mobile browsers limit local notifications, so the realistic cue is a calendar entry or OS alarm at the transition hours, with in-app banners as best-effort support.
 - **One thing to mend, not the backlog.** Synced overdue/today tasks surface as a single suggested next step, not an accusatory list.
@@ -57,7 +57,7 @@ From the root f-l-ḥ (ف ل ح), an agricultural root: tilling and splitting so
 
 ## Sources
 
-- Qur'an 2:11, 4:65, 23:1–9, 33:56 — iṣlāḥ against fasād, taslīm, falāḥ as prayer and keeping trusts
+- Qur'an 4:65, 23:1–9, 33:56 — taslīm, falāḥ as prayer and keeping trusts
 - Hadith of Jibril (Sahih Muslim 8) — Islam, iman, ihsan
 - Wang Yangming, *Questions on the Great Learning* — rectifying intentions as they arise; unity of knowledge and action
 - Ouspensky, *In Search of the Miraculous* — self-remembering within ordinary life, succeeding for minutes at a time
