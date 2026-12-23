@@ -48,12 +48,39 @@ An agricultural word: tilling and splitting soil so crops yield. Qur'anic succes
 **Audience first:** ZenFalah is a personal tool first, written so it could travel. Arabic names may lead, with one quiet "About the language" view carrying glosses. No onboarding lecture. If it becomes a public product, revisit glosses, location settings, and onboarding then.
 
 - **Home line: "To mend, to grow, or to let go?"** It does the framing in zero fields. "Grow" replaces hustle-coded "strive", closer to Falāḥ's agricultural sense — cultivating without guaranteeing the harvest. "Let go" stays last as a relief valve when tired. No per-intention metadata, no schema, no inference: mapping prayer to Taslīm or overdue work to Iṣlāḥ is illustrative prose, never app logic — an overdue task may need releasing, a missed prayer may need mending.
-- **Add the return.** A single low-friction "Drifted — return" tap during an intention, and a "Let go" ending beside "Complete", with equal visual weight. Returns stay ephemeral — acknowledged in the moment, never surfaced as a counter or streak. "Let go" never completes, deletes, or defers a Google Task: the task stays open in Google Tasks, is released locally for the rest of the day, and may resurface tomorrow only as the single suggested mend, without overdue guilt framing. Deleting or deferring happens explicitly in Google Tasks, via the edit link.
+- **Add the return.** A single low-friction "Drifted — return" tap during an intention, and a "Let go" ending beside "Complete", with equal visual weight. Returns are acknowledged in the moment and kept only in the private on-device counts below — never a streak or score. "Let go" never completes, deletes, or defers a Google Task: the task stays open in Google Tasks, is released locally for the rest of the day, and may resurface tomorrow only as the single suggested mend, without overdue guilt framing. Deleting or deferring happens explicitly in Google Tasks, via the edit link.
 - **Protect the toothbrush rhythm.** Twice daily, thirty seconds, opening it never feels like work. The 6 AM / 6 PM "Keep wudu" banner and prayer windows stay visually separate from the Google Tasks backlog — never checkboxes you fail — and an evening check-in must not open onto unfinished tasks. Without a cue, the rhythm depends on memory — but a static PWA has no push backend and mobile browsers limit local notifications, so the realistic cue is a calendar entry or OS alarm at the transition hours, with in-app banners as best-effort support.
 - **One thing to mend, not the backlog.** Synced overdue/today tasks surface as a single suggested next step, not an accusatory list.
 - **No productivity structure.** No levels, streaks, rankings, scores, or "achieve/unlock" language. Copy alone cannot override a timer plus completion list, so the structure itself must reward return and release equally with finishing.
 - **Honest settings.** Prayer times are currently calculated for Leuven, Europe/Brussels, MWL/UOIF by season, Shafi'i Asr. Label them calculated and possibly different from mosque timetables in the UI, not only the README; make location and method settings if the audience widens.
 - **Private by default.** State stays on-device; Google Tasks sync is opt-in. Say so in one line in-app.
+
+## Architecture: one engine, two layers
+
+**Always on:** one-intention timer, ephemeral return tap, non-destructive release (Google Task stays open; cleared locally for the day), single suggested task, private on-device counts (done · returned · left), opt-in sync. Zero streaks, scores, or celebratory UI.
+
+**Flag:** `mode: "standard" | "iman"` in localStorage (optional `?mode=iman` on load). The switch lives only in Settings, never on the main screen. Default `iman` for personal use, `standard` if shared publicly.
+
+**Boundary:** methods overlap; ultimate aims don't. Standard is shared human practice (Zen return, Neo-Confucian cheng), not Shahrour's Muslim-Assenter. Īmān subordinates the same acts to seeking God's acceptance alone.
+
+| Surface | standard | iman |
+|---|---|---|
+| Tagline | "One intention at a time." | "One duty at a time, for God alone." |
+| Restraint line | "Do what the moment asks. No goals to hit." | "Do what is asked. Leave the verdict to Him." |
+| Home prompt | "To mend, to grow, or to let go?" | "For God alone: mend, grow, or entrust?" |
+| Pre-start cue | — | "For His sake?" |
+| Start | "Begin" | "Bismillāh — begin" |
+| Drift tap | "Drifted — return" | "Astaghfirullāh — return" |
+| Finish | "Complete" | "Done — ask acceptance" (fade: Alḥamdulillāh · Rabbanā taqabbal minnā) |
+| Release | "Let go" | "Leave to God" |
+| Counter | "Sessions" — private log, not a score | "Muḥāsaba" — counted as witness, not worth |
+| Transition cue | Hidden (optional quiet 6 AM / 6 PM reset) | "Keep wudu" banner (6 AM / 6 PM) + Leuven calculated prayer windows, labelled calculated |
+| Evening screen | "Rest. Tomorrow waits." | "Rest in His mercy. Tomorrow is His." |
+| About anchors | Zen self-return; cheng; Taslīm / Iṣlāḥ / Falāḥ as acts (Q 87:14, 91:9) | Ikhlāṣ, muḥāsaba, qabūl (Q 4:65, 23:1–9, 2:127, 67:2) |
+
+Evening screens show no overdue tasks in either mode.
+
+**Settings:** Standard — "Quiet focus and deliberate return—no religious cues." Īmān — "Islamic practice layer: prayer windows, wuḍūʾ cue, and God-centered framing."
 
 ## Sources
 
