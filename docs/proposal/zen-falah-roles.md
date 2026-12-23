@@ -57,11 +57,15 @@ An agricultural word: tilling and splitting soil so crops yield. Qur'anic succes
 
 ## Architecture: one engine, two layers
 
-**Always on:** one-intention timer, ephemeral return tap, non-destructive release (Google Task stays open; cleared locally for the day), single suggested task, private on-device counts (done · returned · left), opt-in sync. Zero streaks, scores, or celebratory UI.
+**Core (both modes):** one-intention timer (a single chosen action at a time); one-tap return from drift; non-destructive release (set aside for the day, never deleted or marked finished); single suggested task instead of a backlog; private on-device counts (done · returned · left) with zero streaks, scores, rankings, or celebratory feedback; task-free evening view; opt-in sync.
 
-**Flag:** `mode: "standard" | "iman"` in localStorage (optional `?mode=iman` on load). The switch lives only in Settings, never on the main screen. Default `iman` for personal use, `standard` if shared publicly.
+**Flag:** `mode: "standard" | "iman"` in localStorage (optional `?mode=iman` on load), switched by a one-tap crescent view toggle without losing progress. Default `iman` for personal use, `standard` if shared publicly.
 
 **Boundary:** methods overlap; ultimate aims don't. Standard is shared human practice (Zen return, Neo-Confucian cheng), not Shahrour's Muslim-Assenter. Īmān subordinates the same acts to seeking God's acceptance alone.
+
+**Standard mode:** work-safe and shareable — neutral, distraction-free, zero religious cues, safe for office use and screen-sharing. Everyday framing (mend, grow, or let go; return calmly from drift) and a quiet day-end shutdown screen marking work done for the day.
+
+**Īmān mode:** God-centred framing — niyyah at start, istighfār on return, qabūl on completion, taslīm on release. Five daily ṣalāh shown first, separate from tasks; time-aware voluntary practices surfaced 1–2 at a time (adhkār with wuḍūʾ, tadabbur, quiet ṣadaqah, pre-sleep handover, witr/qiyām — detailed below); evening muḥāsaba with zero tasks visible. Records no specifics and keeps worship strictly private.
 
 | Surface | standard | iman |
 |---|---|---|
