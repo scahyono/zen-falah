@@ -82,6 +82,25 @@ Evening screens show no overdue tasks in either mode.
 
 **Settings:** Standard — "Quiet focus and deliberate return—no religious cues." Īmān — "Islamic practice layer: prayer windows, wuḍūʾ cue, and God-centered framing."
 
+### Īmān layer detail
+
+**Primary anchor:** the five daily ṣalāh (farḍ first, calculated for Leuven and labelled calculated) stay visually primary and separate from Google Tasks.
+
+**Window-gated intentions** (1–2 shown at a time, local-only):
+
+| Intention | Window | Guardrail |
+|---|---|---|
+| Morning adhkār | Fajr–morning, with Keep wudu | Incl. Sayyid al-Istighfār (Bukhari 6306); dismissible, no streak |
+| Qur'an tadabbur | Once daily, 1–3 verses | "What does this ask of me today?"; external Muṣḥaf (printed requires wuḍūʾ in Shafiʿi fiqh); no page count |
+| Quiet ṣadaqah | Anytime | Label only — no amount or recipient; closes unlogged or unlabelled |
+| Evening adhkār | ʿAṣr–sunset or post-Maghrib, with Keep wudu | Replaces overdue tasks on the evening view |
+| Pre-sleep handover | Night, after ʿIshāʾ | Āyat al-Kursī · 33/33/34 (Bukhari 3113) · sleep duʿāʾ (Bukhari 6324) |
+| Witr / Qiyām | Night only | Label only — no rakʿāt; closes unlogged or unlabelled |
+
+**Inward loop** (mushāraṭah → murāqabah → muḥāsabah): start with niyyah — "For His sake?" then "Bismillāh — begin" (preparation only; formal prayer niyyah remains in the heart at takbīr). Drift: "Astaghfirullāh — return", ephemeral reset, no counter or streak. Close: "Done — ask acceptance" and "Leave to God" with equal visual weight; "Leave to God" keeps Google Tasks untouched. Evening muḥāsaba: private count (done · returned · left to Him), zero overdue tasks, "Rest in His mercy. Tomorrow is His.", footer: "Small and consistent. Deeds witness; His mercy saves." (Bukhari 6464–6465).
+
+**Guardrails:** never synced to Google Tasks; no amounts, recipients, pages, or rakʿāt stored; no celebratory UI or streaks. Doorbell, not guide: points to real worship and living company (ṣuḥbah), never tracks sincerity. Zen and Neo-Confucianism stay strictly in standard mode.
+
 ## Sources
 
 - Qur'an 4:65, 23:1–9, 33:56 — taslīm, falāḥ as prayer and keeping trusts
