@@ -13,12 +13,14 @@
   <body>
     <div class="page-shell">
       <header class="topbar">
-        <a class="brand" href="/" aria-label="Zenfalah home">
+        <a class="brand" href="./index.html" aria-label="Zenfalah home">
           <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span>
-          <span>zenfalah</span>
+          <span class="brand-copy">
+            <span>zenfalah</span>
+            <span class="topbar-note" id="topbar-note">A little space to focus</span>
+          </span>
         </a>
         <div class="topbar-tools">
-          <span class="topbar-note">A little space to focus</span>
           <button class="tasks-connect" id="tasks-connect" type="button" aria-label="Sync today's Google Tasks" title="Sync today's Google Tasks">
             <span aria-hidden="true">🔄</span><span class="tasks-connect-label">Today</span>
           </button>
@@ -36,19 +38,26 @@
       <footer class="footer">
         <span class="footer-dot" aria-hidden="true"></span>
         <span>There is only this moment.</span>
+        <span class="backup-tools">
+          <button class="backup-button" id="backup-export" type="button">Back up data</button>
+          <button class="backup-button" id="backup-import" type="button">Restore data</button>
+          <input id="backup-file" type="file" accept="application/json,.json" hidden>
+        </span>
+        <button class="backup-button" id="notification-settings" type="button" hidden>Notification settings</button>
+        <button class="backup-button" id="exact-alarm-settings" type="button" hidden>Exact-alarm settings</button>
       </footer>
     </div>
 
     <dialog id="intention-dialog" class="intention-dialog" aria-labelledby="dialog-title">
       <form id="intention-form" class="dialog-card">
         <button class="dialog-close" type="button" aria-label="Close dialog" data-close-dialog>×</button>
-        <div class="eyebrow">A moment for what matters</div>
+        <div class="eyebrow" id="dialog-eyebrow">A moment for what matters</div>
         <h2 id="dialog-title">What would you like to focus on?</h2>
         <label class="sr-only" for="intention-input">Your intention</label>
         <input id="intention-input" name="intention" maxlength="120" placeholder="e.g. Write the first page" autocomplete="off" required>
         <p class="input-hint">Keep it simple. You can only focus on one thing at a time.</p>
         <button class="button button-primary dialog-submit" type="submit">
-          <span>Begin focusing</span><span aria-hidden="true">↗</span>
+          <span id="intention-submit-label">Begin focusing</span><span aria-hidden="true">↗</span>
         </button>
       </form>
     </dialog>

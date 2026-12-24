@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 
 globalThis.adhan = require("../vendor/adhan.umd.min.js");
 require("../prayer-times.js");
-const { getCurrent, scheduleForDate, formatTime } = globalThis.LeuvenPrayerTimes;
+const { getCurrent, getNextPrayer, scheduleForDate, formatTime } = globalThis.LeuvenPrayerTimes;
 
 test("uses MWL in winter and 12-degree UOIF during Belgian daylight saving", () => {
   const winter = scheduleForDate({ year: 2026, month: 1, day: 15 });
@@ -62,4 +62,17 @@ test("calculations follow Leuven dates regardless of the device time zone", () =
     if (original === undefined) delete process.env.TZ;
     else process.env.TZ = original;
   }
+});
+
+test("until-next-prayer uses the next prayer after sunrise and rolls over to the next day", () => {
+  const today = scheduleForDate({ year: 2026, month: 1, day: 15 });
+  const afterSunrise = getNextPrayer(new Date(today.times.sunrise.getTime() + 1));
+  assert.equal(afterSunrise.name, "Dhuhr");
+  assert.equal(afterSunrise.time.getTime(), today.times.dhuhr.getTime());
+
+  const afterIsha = getNextPrayer(new Date(today.times.isha.getTime() + 1));
+  const tomorrow = scheduleForDate({ year: 2026, month: 1, day: 16 });
+  assert.equal(afterIsha.name, "Fajr");
+  assert.equal(afterIsha.dateKey, "2026-01-16");
+  assert.equal(afterIsha.time.getTime(), tomorrow.times.fajr.getTime());
 });

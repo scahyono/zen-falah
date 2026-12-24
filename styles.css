@@ -55,12 +55,13 @@ button { color: inherit; }
   letter-spacing: -.04em;
 }
 
+.brand-copy { display: grid; gap: 3px; }
 .brand-mark { width: 23px; height: 23px; display: flex; align-items: center; gap: 2px; }
 .brand-mark span { width: 5px; border-radius: 8px; background: var(--green); }
 .brand-mark span:nth-child(1) { height: 10px; opacity: .62; }
 .brand-mark span:nth-child(2) { height: 19px; }
 .brand-mark span:nth-child(3) { height: 13px; opacity: .78; }
-.topbar-note { color: #777d73; font-size: 12px; letter-spacing: .01em; }
+.topbar-note { color: #777d73; font-size: 10px; font-weight: 400; letter-spacing: .01em; white-space: nowrap; }
 .topbar-tools { display: flex; align-items: center; gap: 14px; }
 .tasks-connect {
   min-height: 36px;
@@ -333,6 +334,7 @@ h1, h2, p { margin-top: 0; }
 .footer {
   min-height: 67px;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
   gap: 8px;
@@ -341,6 +343,9 @@ h1, h2, p { margin-top: 0; }
   letter-spacing: .025em;
 }
 .footer-dot { width: 5px; height: 5px; border-radius: 50%; background: #9daa91; }
+.backup-tools { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; }
+.backup-button { padding: 4px 6px; border: 0; border-radius: 5px; background: transparent; color: #777d73; cursor: pointer; font-size: 10px; }
+.backup-button:hover { background: rgba(255, 254, 250, .75); color: var(--green-dark); }
 
 .intention-dialog { width: min(100% - 32px, 480px); max-width: none; padding: 0; overflow: visible; border: 0; border-radius: 16px; background: transparent; box-shadow: 0 28px 90px rgba(27, 35, 29, .2); }
 .intention-dialog::backdrop { background: rgba(34, 41, 34, .3); backdrop-filter: blur(4px); }
@@ -364,7 +369,6 @@ h1, h2, p { margin-top: 0; }
   .page-shell { width: min(100% - 36px, 460px); }
   .topbar { height: 72px; }
   .topbar-tools { gap: 7px; }
-  .topbar-note { font-size: 10px; }
   .music-toggle, .mode-toggle { width: 36px; height: 36px; }
   .tasks-connect { min-height: 34px; padding-inline: 9px; font-size: 10px; }
   .main-content { padding: 44px 0 40px; }

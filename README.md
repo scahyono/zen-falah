@@ -11,3 +11,58 @@ In Iman mode, the five daily prayers appear in saved intentions and can be compl
 Synced Google Tasks have an edit icon that opens the original task in Google Tasks, where its details and recurrence can be edited. Older cached tasks may need to be synced again to obtain an edit link.
 
 Star saved intentions to keep them at the top of the list. Stars are saved on this device, including for synced Google Tasks.
+
+## Native Android preview
+
+The `android` project packages the PWA files from the repository into an offline
+Android app. It keeps the existing timer, saved intentions, modes, prayer
+calculations, and Google Tasks REST sync; Google authorization uses Android
+Play services rather than the browser sign-in popup. State and task-cache
+backups can be exported from the footer and restored on another install. The
+PWA and Android app have separate on-device storage, so export a backup from
+the updated PWA before switching; no browser storage is read automatically.
+
+Build locally with JDK 17, Android SDK Platform 35, Build Tools 34.0.0, and
+Platform Tools (ADB). Set `JAVA_HOME` and `ANDROID_HOME`, then add
+`%ANDROID_HOME%\platform-tools` to `PATH`. The included Windows wrapper
+downloads Gradle 8.9 on first use.
+
+```powershell
+cd android
+.\gradlew.bat :app:assembleDebug
+adb devices
+adb install -r app\build\outputs\apk\debug\app-debug.apk
+```
+
+Or open `android` in Android Studio and run the `app` configuration. The debug
+APK is for local installation; create a signed release with a locally held
+keystore for updates or sharing, and keep a secure backup of that keystore.
+Connect a device with USB debugging enabled and authorize this computer before
+installing. Never commit signing credentials. Open ZenFalah once, then use the
+launcher's widget picker to add the ZenFalah timer status. Tap the widget to return.
+
+For Google Tasks, enable the Google Tasks API and register the Android app
+(`com.zenfalah.app`) with the signing-certificate SHA-1 fingerprints used for
+debug and release builds in the Google Cloud project. The Android authorization
+flow requests the Tasks scope at runtime; access tokens are kept in memory and
+are not included in backups. Google Tasks sync requires Google Play services
+and a correctly configured Google Cloud OAuth consent screen.
+
+Reminders appear **only in Android notifications, only while the intention
+timer is off**. After 45 idle minutes, expand the notification to choose
+**Return** (**Bismillāh** in Iman mode) or **Take a break · 15 min**. After two
+consecutive breaks, **Let go** replaces the break button. Iman mode also offers
+**Until next prayer** when available. Starting an intention clears the
+notification and cancels pending reminders. Completing or resetting the timer
+starts a new 45-minute idle period. Neither the app nor the widget shows nudges.
+
+If access is missing, the home screen footer offers **Notification settings**
+and **Exact-alarm settings**. Notifications need permission; without exact-alarm
+access Android can delay reminders. Unrestricted battery/autostart settings may
+improve delivery but are optional. The app uses only its own interaction, timer,
+prayer and break times, not other apps, browsing history or Digital Wellbeing data.
+
+Back up the release signing keystore separately from ZenFalah's JSON data
+backup. Losing the signing key prevents installing future updates over an
+existing signed install. JSON backups contain intention names and cached task
+details; store them somewhere private.

@@ -9,7 +9,7 @@ require("../prayer-times.js");
 const prayerTimes = globalThis.LeuvenPrayerTimes;
 const source = fs.readFileSync(require.resolve("../app.js"), "utf8");
 
-function createApp(storage, clock, getCurrent = () => prayerTimes.getCurrent(new Date(clock.now))) {
+function createApp(storage, clock, getCurrent = () => prayerTimes.getCurrent(new Date(clock.now)), android) {
   const elements = new Map();
   function element(selector) {
     if (!elements.has(selector)) {
@@ -43,10 +43,11 @@ function createApp(storage, clock, getCurrent = () => prayerTimes.getCurrent(new
   };
   const context = vm.createContext({
     document, localStorage, crypto, URL, Date: ClockDate, navigator: {},
-    window: { indexedDB: { open() { return {}; } } },
+    window: { indexedDB: { open() { return {}; } }, ZenFalahAndroid: android, addEventListener() {} },
     LeuvenPrayerTimes: {
       ...prayerTimes,
       getCurrent,
+      getNextPrayer: (instant) => prayerTimes.getNextPrayer(instant || new ClockDate()),
     },
     setInterval() {}, setTimeout() {}, clearTimeout() {},
   });
@@ -54,6 +55,9 @@ function createApp(storage, clock, getCurrent = () => prayerTimes.getCurrent(new
   return {
     app: element("#app"),
     notice: element("#notice"),
+    topbarNote: element("#topbar-note"),
+    dialogEyebrow: element("#dialog-eyebrow"),
+    intentionSubmitLabel: element("#intention-submit-label"),
     modeToggle: element("#mode-toggle"),
     value: (expression) => vm.runInContext(expression, context),
     refresh: () => vm.runInContext("refreshTransitionHour()", context),
@@ -64,6 +68,16 @@ function createApp(storage, clock, getCurrent = () => prayerTimes.getCurrent(new
       target: { closest: () => ({ dataset: { intentionId: id }, checked }) },
     }),
     clickMode: () => element("#mode-toggle").handlers.click(),
+  };
+}
+
+function createAndroidBridge() {
+  const updates = [];
+  return {
+    updates,
+    notificationsAvailable: () => true,
+    exactAlarmsAvailable: () => true,
+    syncState: (...args) => updates.push(args),
   };
 }
 
@@ -81,6 +95,8 @@ test("Standard mode is the default and hides Iman features until enabled", () =>
   assert.equal(view.value("state.intentions.length"), 0);
   assert.equal(view.modeToggle.attributes["aria-pressed"], "false");
   assert.doesNotMatch(view.app.innerHTML, /transition-banner|Keep wudu|prayer-2026/);
+  assert.match(view.app.innerHTML, /To mend, to strive or to let go\?/);
+  assert.match(view.app.innerHTML, /No goals to hit\. No rush\. Just you and what matters\./);
 
   view.value('state.intentions.push({ id: "ordinary", text: "Read a book" }); todayGoogleTasks = [{ id: "google:list:1", text: "Google task", googleTask: true, dueDate: null }]; renderHome();');
   assert.match(view.app.innerHTML, /Google task/);
@@ -100,6 +116,36 @@ test("Standard mode is the default and hides Iman features until enabled", () =>
   view = createApp(storage, clock);
   assert.equal(view.value('state.mode'), "standard");
   assert.doesNotMatch(view.app.innerHTML, /transition-banner|Keep wudu|prayer-2026/);
+});
+
+test("Iman mode uses its proposal labels without changing Standard labels", () => {
+  const view = createApp({}, { now: Date.parse("2026-01-15T11:55:00Z") });
+  assert.equal(view.topbarNote.textContent, "A little space to focus");
+  assert.equal(view.dialogEyebrow.textContent, "A moment for what matters");
+  assert.equal(view.intentionSubmitLabel.textContent, "Begin focusing");
+
+  view.clickMode();
+  assert.equal(view.topbarNote.textContent, "One duty at a time, for God alone.");
+  assert.equal(view.dialogEyebrow.textContent, "For His sake?");
+  assert.equal(view.intentionSubmitLabel.textContent, "Bismillāh — begin");
+  assert.match(view.app.innerHTML, /For God alone: mend, grow, or entrust\?/);
+  assert.match(view.app.innerHTML, /Do what is asked\. Leave the verdict to Him\./);
+  assert.match(view.app.innerHTML, /Calculated for Leuven/);
+
+  view.value('state.sessions.push({ completedAt: Date.now() }); renderHome();');
+  assert.match(view.app.innerHTML, /Muḥāsaba/);
+  assert.match(view.app.innerHTML, /1 moment witnessed/);
+  view.value('startIntention("Write");');
+  assert.match(view.app.innerHTML, /Done — ask acceptance/);
+  view.click("complete");
+  assert.equal(view.notice.textContent, "Alḥamdulillāh · Rabbanā taqabbal minnā");
+
+  view.clickMode();
+  assert.equal(view.topbarNote.textContent, "A little space to focus");
+  assert.equal(view.dialogEyebrow.textContent, "A moment for what matters");
+  assert.equal(view.intentionSubmitLabel.textContent, "Begin focusing");
+  assert.match(view.app.innerHTML, /To mend, to strive or to let go\?/);
+  assert.match(view.app.innerHTML, /No goals to hit\. No rush\. Just you and what matters\./);
 });
 
 test("prayer banner starts wudu, preserves completion on reload, and resets at the next prayer", () => {
@@ -325,4 +371,106 @@ test("calculation failures are reported without breaking the transition banner",
   view.refresh();
   assert.match(view.app.innerHTML, /6 AM transition hour/);
   assert.match(view.app.innerHTML, /Keep wudu/);
+});
+
+test("idle time and legacy break deadlines never display a reminder in the PWA or Android app", () => {
+  for (const android of [undefined, createAndroidBridge()]) {
+    const clock = { now: Date.parse("2026-01-15T11:55:00Z") };
+    const storage = {
+      "zenfalah-state-v1": JSON.stringify({
+        lastInteractionAt: clock.now, breakUntil: clock.now + 15 * 60_000, driftTaps: 1,
+      }),
+    };
+    const view = createApp(storage, clock, undefined, android);
+    const home = view.app.innerHTML;
+    assert.doesNotMatch(home, /ambient-cue|data-action="break-|Take a break|Gentle reminder/);
+    if (android) assert.deepEqual(android.updates.at(-1), [0, clock.now, "standard", 0]);
+
+    clock.now += 45 * 60_000;
+    view.value("updateTimer()");
+    assert.equal(view.app.innerHTML, home);
+    assert.ok(!view.notice.textContent);
+  }
+});
+
+test("Android receives the running timer across reload and a fresh idle time on reset or completion", () => {
+  const clock = { now: Date.parse("2026-01-15T11:55:00Z") };
+  const storage = {};
+  const android = createAndroidBridge();
+  let view = createApp(storage, clock, undefined, android);
+  view.value('startIntention("Read")');
+  const startedAt = clock.now;
+  assert.deepEqual(android.updates.at(-1), [startedAt, startedAt, "standard", 0]);
+
+  clock.now += 2 * 60 * 60_000 + 1_000;
+  android.updates.length = 0;
+  view = createApp(storage, clock, undefined, android);
+  view.value("updateTimer()");
+  assert.equal(view.value('document.querySelector("#timer-value").textContent'), "02:00:01");
+  assert.doesNotMatch(view.app.innerHTML, /ambient-cue|data-action="break-|Take a break|running a while/);
+  assert.ok(!view.notice.textContent);
+  assert.ok(android.updates.length > 0 && android.updates.every(([start]) => start === startedAt));
+
+  view.click("reset");
+  assert.deepEqual(android.updates.at(-1), [0, clock.now, "standard", 0]);
+  view.value('startIntention("Read")');
+  clock.now += 60_000;
+  view.click("complete");
+  assert.deepEqual(android.updates.at(-1), [0, clock.now, "standard", 0]);
+});
+
+test("Android permission controls are available only when needed and the timer is off", () => {
+  const clock = { now: Date.parse("2026-01-15T11:55:00Z") };
+  const android = createAndroidBridge();
+  android.notificationsAvailable = () => false;
+  android.exactAlarmsAvailable = () => false;
+  android.requestNotificationPermission = () => { android.notificationsAvailable = () => true; };
+  const view = createApp({}, clock, undefined, android);
+  assert.equal(view.value("notificationSettings.hidden"), false);
+  assert.equal(view.value("exactAlarmSettings.hidden"), false);
+  view.value('startIntention("Read")');
+  assert.equal(view.value("notificationSettings.hidden"), true);
+  assert.equal(view.value("exactAlarmSettings.hidden"), true);
+  view.click("reset");
+  clock.now += 45 * 60_000;
+  view.value("notificationSettings.handlers.click(); window.refreshAndroidSettings()");
+  assert.equal(android.updates.at(-1)[1], clock.now);
+  assert.equal(view.value("notificationSettings.hidden"), true);
+  assert.equal(view.value("exactAlarmSettings.hidden"), false);
+});
+
+test("automatic prayer transitions update Android's next prayer without resetting the inactivity deadline", () => {
+  const clock = { now: Date.parse("2026-01-15T11:55:00Z") };
+  const android = createAndroidBridge();
+  const view = createApp({}, clock, undefined, android);
+  view.clickMode();
+  const lastInteraction = clock.now;
+  clock.now = Date.parse("2026-01-15T13:45:00Z");
+  view.refresh();
+  const nextPrayer = prayerTimes.getNextPrayer(new Date(clock.now)).time.getTime();
+  assert.deepEqual(android.updates.at(-1), [0, lastInteraction, "iman", nextPrayer]);
+  assert.match(view.app.innerHTML, /Asr · 14:45 until 17:04/);
+  assert.doesNotMatch(view.app.innerHTML, /ambient-cue|Until next prayer/);
+});
+
+test("backup restore brings back local intentions and cached Google tasks", () => {
+  const storage = {};
+  const view = createApp(storage, { now: Date.parse("2026-01-15T11:55:00Z") });
+  view.value("cacheDueTasks = async () => {}");
+  const backup = JSON.stringify({
+    version: 1,
+    state: {
+      mode: "standard",
+      intentions: [{ id: "local-1", text: "Read a book" }],
+      sessions: [],
+    },
+    googleTasks: [{ id: "google:list:1", text: "Review notes", googleTask: true }],
+  });
+
+  view.value(`importBackupContents(${JSON.stringify(backup)})`);
+
+  assert.equal(view.value('state.intentions[0].text'), "Read a book");
+  assert.equal(view.value('todayGoogleTasks[0].text'), "Review notes");
+  assert.equal(JSON.parse(storage["zenfalah-state-v1"]).intentions[0].id, "local-1");
+  assert.match(view.notice.textContent, /restored on this device/);
 });
