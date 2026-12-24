@@ -11,10 +11,15 @@ import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.FrameLayout
 import androidx.activity.ComponentActivity
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.webkit.WebViewAssetLoader
 import com.google.android.gms.auth.api.identity.AuthorizationRequest
 import com.google.android.gms.auth.api.identity.Identity
@@ -109,6 +114,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         CueNotifier.ensureChannel(this)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
 
         if (savedInstanceState == null) handleReturn(intent)
         webView = WebView(this).apply {
@@ -146,18 +152,30 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
-        webView.setOnApplyWindowInsetsListener { view, insets ->
-            val top = insets.systemWindowInsetTop
-            val bottom = insets.systemWindowInsetBottom
-            view.setPadding(
-                insets.systemWindowInsetLeft,
-                top,
-                insets.systemWindowInsetRight,
-                bottom,
+        val content = FrameLayout(this).apply {
+            addView(
+                webView,
+                FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT,
+                    FrameLayout.LayoutParams.MATCH_PARENT,
+                ),
             )
-            insets
         }
-        setContentView(webView)
+        ViewCompat.setOnApplyWindowInsetsListener(content) { view, insets ->
+            val systemBarTypes = WindowInsetsCompat.Type.systemBars() or
+                WindowInsetsCompat.Type.displayCutout()
+            val safeInsets = insets.getInsets(systemBarTypes)
+            view.setPadding(
+                safeInsets.left,
+                safeInsets.top,
+                safeInsets.right,
+                safeInsets.bottom,
+            )
+            WindowInsetsCompat.Builder(insets)
+                .setInsets(systemBarTypes, Insets.NONE)
+                .build()
+        }
+        setContentView(content)
         webView.loadUrl(APP_URL)
     }
 
