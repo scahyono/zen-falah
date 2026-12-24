@@ -87,5 +87,22 @@
     };
   }
 
-  root.LeuvenPrayerTimes = { getCurrent, scheduleForDate, formatTime: (time) => timeFormatter.format(time) };
+  function getNextPrayer(instant = new Date()) {
+    const parts = dateParts(instant);
+    const today = scheduleForDate(parts);
+    for (const name of ["fajr", "dhuhr", "asr", "maghrib", "isha"]) {
+      if (today.times[name] > instant) {
+        return { name: name[0].toUpperCase() + name.slice(1), time: today.times[name], dateKey: today.key };
+      }
+    }
+    const tomorrow = scheduleForAdjacentDate(parts, 1);
+    return { name: "Fajr", time: tomorrow.times.fajr, dateKey: tomorrow.key };
+  }
+
+  root.LeuvenPrayerTimes = {
+    getCurrent,
+    getNextPrayer,
+    scheduleForDate,
+    formatTime: (time) => timeFormatter.format(time),
+  };
 })(globalThis);

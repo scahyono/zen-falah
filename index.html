@@ -13,7 +13,7 @@
   <body>
     <div class="page-shell">
       <header class="topbar">
-        <a class="brand" href="/" aria-label="Zenfalah home">
+        <a class="brand" href="./index.html" aria-label="Zenfalah home">
           <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span>
           <span>zenfalah</span>
         </a>
@@ -36,6 +36,13 @@
       <footer class="footer">
         <span class="footer-dot" aria-hidden="true"></span>
         <span>There is only this moment.</span>
+        <span class="backup-tools">
+          <button class="backup-button" id="backup-export" type="button">Back up data</button>
+          <button class="backup-button" id="backup-import" type="button">Restore data</button>
+          <input id="backup-file" type="file" accept="application/json,.json" hidden>
+        </span>
+        <button class="backup-button" id="notification-settings" type="button" hidden>Notification settings</button>
+        <button class="backup-button" id="exact-alarm-settings" type="button" hidden>Exact-alarm settings</button>
       </footer>
     </div>
 

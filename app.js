@@ -14,6 +14,11 @@ const tasksConnect = document.querySelector("#tasks-connect");
 const tasksDialog = document.querySelector("#tasks-dialog");
 const tasksAuthorize = document.querySelector("#tasks-authorize");
 const tasksStatus = document.querySelector("#tasks-status");
+const backupExport = document.querySelector("#backup-export");
+const backupImport = document.querySelector("#backup-import");
+const backupFile = document.querySelector("#backup-file");
+const notificationSettings = document.querySelector("#notification-settings");
+const exactAlarmSettings = document.querySelector("#exact-alarm-settings");
 const GOOGLE_CLIENT_ID = "831114780318-ni18da68o1qg5p62o8mu0b8l85468r9p.apps.googleusercontent.com";
 const GOOGLE_TASKS_SCOPE = "https://www.googleapis.com/auth/tasks";
 const TASKS_DB_NAME = "zenfalah-google-tasks";
@@ -60,18 +65,19 @@ function loadState() {
       completionChanges,
       sessions: Array.isArray(saved.sessions) ? saved.sessions.filter((item) => item && typeof item.completedAt === "number") : [],
       active: saved.active && typeof saved.active.text === "string" && typeof saved.active.startedAt === "number" ? saved.active : null,
+      lastInteractionAt: typeof saved.lastInteractionAt === "number" ? saved.lastInteractionAt : Date.now(),
       transitionWindows: saved.transitionWindows && typeof saved.transitionWindows === "object" && !Array.isArray(saved.transitionWindows)
         ? saved.transitionWindows
         : {},
     };
   } catch {
     showNotice("Your saved focus data could not be read on this device.");
-    return { mode: "standard", intentions: [], completedIntentions: [], starredIntentions: [], completionChanges: {}, sessions: [], active: null, transitionWindows: {} };
+    return { mode: "standard", intentions: [], completedIntentions: [], starredIntentions: [], completionChanges: {}, sessions: [], active: null, lastInteractionAt: Date.now(), transitionWindows: {} };
   }
 }
 
-let state = loadState();
 let noticeTimeout;
+let state = loadState();
 let wakeLockSentinel = null;
 let wakeLockRequest = null;
 let wakeLockNoticeShown = false;
@@ -88,22 +94,146 @@ let renderedPrayerSchedule = null;
 let renderedPrayerDate = null;
 let renderedBannerKey = null;
 let prayerCalculationFailed = false;
+let nextPrayerAt = 0;
 
-function saveState() {
+function saveState(interaction = true) {
+  if (interaction) state.lastInteractionAt = Date.now();
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch {
     showNotice("Your browser could not save this update. Check your device storage settings.");
   }
+  syncAndroidState();
 }
 
+function syncAndroidState() {
+  if (!window.ZenFalahAndroid) return;
+  window.ZenFalahAndroid.syncState(
+    state.active ? Math.max(1, state.active.startedAt) : 0,
+    state.lastInteractionAt,
+    state.mode,
+    state.mode === "iman" ? nextPrayerAt : 0,
+  );
+}
+
+function refreshAndroidSettings() {
+  const android = window.ZenFalahAndroid;
+  if (!android) return;
+  notificationSettings.hidden = Boolean(state.active) || android.notificationsAvailable();
+  exactAlarmSettings.hidden = Boolean(state.active) || android.exactAlarmsAvailable();
+}
+
+if (window.ZenFalahAndroid) {
+  notificationSettings.addEventListener("click", () => {
+    saveState();
+    window.ZenFalahAndroid.requestNotificationPermission();
+  });
+  exactAlarmSettings.addEventListener("click", () => {
+    saveState();
+    window.ZenFalahAndroid.openExactAlarmSettings();
+  });
+  window.refreshAndroidSettings = refreshAndroidSettings;
+}
+window.handleAndroidPageError = showNotice;
+
+function makeBackup(tasks = todayGoogleTasks) {
+  return JSON.stringify({
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    state,
+    googleTasks: tasks,
+  }, null, 2);
+}
+
+function importBackupContents(contents) {
+  let backup;
+  try {
+    backup = JSON.parse(contents);
+  } catch {
+    showNotice("That file is not valid ZenFalah backup JSON.");
+    return;
+  }
+  if (!backup || backup.version !== 1 || !backup.state
+      || !Array.isArray(backup.state.intentions) || !Array.isArray(backup.state.sessions)) {
+    showNotice("That file is not a supported ZenFalah backup.");
+    return;
+  }
+  const tasks = Array.isArray(backup.googleTasks)
+    ? backup.googleTasks.filter((task) => task && typeof task.id === "string"
+      && typeof task.text === "string" && task.googleTask === true)
+    : [];
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(backup.state));
+  } catch {
+    showNotice("This device could not restore the backup. Check its storage settings.");
+    return;
+  }
+  state = loadState();
+  state.lastInteractionAt = Date.now();
+  todayGoogleTasks = tasks;
+  cacheDueTasks(tasks, getLocalDateKey()).catch((error) => showNotice(error.message));
+  updateModeToggle();
+  renderedBannerKey = null;
+  if (state.mode === "iman") refreshTransitionHour();
+  else {
+    renderedTransitionWindow = null;
+    renderedPrayer = null;
+    renderedPrayerSchedule = null;
+    renderedPrayerDate = null;
+    if (state.active) renderActive();
+    else renderHome();
+  }
+  saveState();
+  showNotice("Your ZenFalah data was restored on this device.");
+}
+
+backupExport.addEventListener("click", async () => {
+  saveState();
+  try {
+    const tasks = await getCachedTodayTasks();
+    const backup = makeBackup(tasks);
+    if (window.ZenFalahAndroid) {
+      window.ZenFalahAndroid.saveBackup(backup);
+      return;
+    }
+    const url = URL.createObjectURL(new Blob([backup], { type: "application/json" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `zenfalah-backup-${getLocalDateKey()}.json`;
+    link.click();
+    URL.revokeObjectURL(url);
+    showNotice("Your private backup was downloaded to this device.");
+  } catch (error) {
+    showNotice(error.message || "ZenFalah could not create a backup.");
+  }
+});
+
+backupImport.addEventListener("click", () => {
+  saveState();
+  if (window.ZenFalahAndroid) window.ZenFalahAndroid.openBackupPicker();
+  else backupFile.click();
+});
+
+backupFile.addEventListener("change", async () => {
+  const file = backupFile.files?.[0];
+  if (!file) return;
+  try {
+    importBackupContents(await file.text());
+  } catch (error) {
+    showNotice(error.message || "ZenFalah could not read that backup.");
+  } finally {
+    backupFile.value = "";
+  }
+});
+
+window.handleAndroidBackupImport = importBackupContents;
 function setIntentionCompletion(id, done, changedAt = Date.now()) {
   if (!state.completionChanges) state.completionChanges = {};
   state.completionChanges[id] = { done, changedAt };
   state.completedIntentions = done
     ? [...new Set([...state.completedIntentions, id])]
     : state.completedIntentions.filter((completedId) => completedId !== id);
-  saveState();
+  saveState(false);
 }
 
 function getGoogleTimestamp(task) {
@@ -147,7 +277,7 @@ function ensureTransitionIntention(windowKey) {
   state.completedIntentions = state.completedIntentions.filter((id) => id !== intention.id);
   state.completionChanges[intention.id] = { done: false, changedAt: Date.now() };
   state.transitionWindows[windowKey] = true;
-  saveState();
+  saveState(false);
 }
 
 function ensureDailyPrayer(dateKey, name) {
@@ -164,6 +294,7 @@ function refreshTransitionHour() {
   try {
     if (!globalThis.LeuvenPrayerTimes) throw new Error("Prayer-time library is unavailable.");
     schedule = LeuvenPrayerTimes.getCurrent();
+    nextPrayerAt = window.ZenFalahAndroid ? LeuvenPrayerTimes.getNextPrayer().time.getTime() : 0;
     prayerCalculationFailed = false;
   } catch (error) {
     if (!prayerCalculationFailed) {
@@ -172,6 +303,7 @@ function refreshTransitionHour() {
       prayerCalculationFailed = true;
     }
     schedule = null;
+    nextPrayerAt = 0;
   }
   const prayer = schedule?.prayer || schedule?.lastPrayer || null;
   const bannerKey = `${windowKey}|${prayer?.key}|${prayer?.ended}|${prayer?.end.getTime()}|${schedule?.dateKey}|${schedule?.method}`;
@@ -180,7 +312,7 @@ function refreshTransitionHour() {
     let added = false;
     for (const name of [...DAILY_PRAYERS].reverse()) added = ensureDailyPrayer(schedule.dateKey, name) || added;
     if (prayer) added = ensureDailyPrayer(prayer.dateKey, prayer.name) || added;
-    if (added) saveState();
+    if (added) saveState(false);
     renderedPrayerDate = schedule.dateKey;
   }
   if (windowKey) ensureTransitionIntention(windowKey);
@@ -189,6 +321,7 @@ function refreshTransitionHour() {
   renderedPrayer = prayer;
   renderedPrayerSchedule = schedule;
   renderedBannerKey = bannerKey;
+  syncAndroidState();
   if (state.active) renderActive();
   else renderHome();
 }
@@ -275,6 +408,13 @@ function handleGoogleTokenResponse(response) {
 
 function loadGoogleIdentityServices() {
   if (googleIdentityScriptPromise) return googleIdentityScriptPromise;
+  if (window.ZenFalahAndroid) {
+    tasksAuthorize.disabled = false;
+    tasksAuthorize.querySelector("span").textContent = "Sync overdue and today’s tasks";
+    setTasksStatus("Connect your Google account to sync overdue and today’s tasks.");
+    googleIdentityScriptPromise = Promise.resolve();
+    return googleIdentityScriptPromise;
+  }
   googleIdentityScriptPromise = new Promise((resolve, reject) => {
     const script = document.createElement("script");
     script.src = "https://accounts.google.com/gsi/client";
@@ -437,11 +577,20 @@ async function syncDueGoogleTasks() {
 }
 
 tasksConnect.addEventListener("click", () => {
+  saveState();
   tasksDialog.showModal();
   setTasksStatus("Sync unfinished overdue all-day tasks, tasks due today, and tasks without a due date into your saved intentions. Future and timed tasks are excluded.");
 });
 
 tasksAuthorize.addEventListener("click", () => {
+  saveState();
+  if (window.ZenFalahAndroid) {
+    tasksAuthorize.disabled = true;
+    tasksAuthorize.querySelector("span").textContent = "Connecting…";
+    setTasksStatus("Waiting for Google authorization…");
+    window.ZenFalahAndroid.requestGoogleTasksAuthorization();
+    return;
+  }
   if (!googleTokenClient) return;
   tasksAuthorize.disabled = true;
   tasksAuthorize.querySelector("span").textContent = "Connecting…";
@@ -456,6 +605,17 @@ tasksDialog.addEventListener("click", (event) => {
 loadGoogleIdentityServices();
 showCachedTodayTasks();
 
+window.handleAndroidGoogleTasksToken = (accessToken) => {
+  googleTasksAccessToken = accessToken;
+  syncDueGoogleTasks();
+};
+
+window.handleAndroidGoogleTasksError = (message) => {
+  tasksAuthorize.disabled = false;
+  tasksAuthorize.querySelector("span").textContent = "Retry sync";
+  setTasksStatus(message || "Google authorization was not completed. You can try again.");
+};
+
 function showWakeLockFallback() {
   if (wakeLockNoticeShown) return;
   wakeLockNoticeShown = true;
@@ -463,7 +623,7 @@ function showWakeLockFallback() {
 }
 
 function requestScreenWakeLock() {
-  if (!state.active || document.visibilityState !== "visible") return Promise.resolve();
+  if (window.ZenFalahAndroid || !state.active || document.visibilityState !== "visible") return Promise.resolve();
   if (!("wakeLock" in navigator)) {
     showWakeLockFallback();
     return Promise.resolve();
@@ -694,6 +854,7 @@ function completedToday() {
 }
 
 function renderHome(savedListOpen = false) {
+  refreshAndroidSettings();
   const completedCount = completedToday();
   const savedIntentions = [...state.intentions.filter((item) => state.mode === "iman"
     ? !item.prayerDate || item.prayerDate === renderedPrayerDate
@@ -811,6 +972,7 @@ function getGoogleTaskEditUrl(task) {
 }
 
 function renderActive() {
+  refreshAndroidSettings();
   app.innerHTML = `
     ${transitionBannerMarkup()}
     <section class="active-view">
@@ -861,6 +1023,7 @@ function startIntention(text, existingId) {
     if (!saved) state.intentions.push({ id, text: intention, createdAt: Date.now() });
   }
   state.active = { id, text: intention, startedAt: Date.now() };
+  state.lastInteractionAt = Date.now();
   setIntentionCompletion(id, false);
   renderActive();
   requestScreenWakeLock();
@@ -876,6 +1039,7 @@ function completeIntention() {
   });
   const completedId = state.active.id;
   state.active = null;
+  state.lastInteractionAt = Date.now();
   setIntentionCompletion(completedId, true);
   releaseScreenWakeLock();
   renderHome();
@@ -887,6 +1051,7 @@ function completeIntention() {
 app.addEventListener("click", (event) => {
   const button = event.target.closest("[data-action]");
   if (!button) return;
+  saveState();
   switch (button.dataset.action) {
     case "add":
       dialog.showModal();
@@ -954,6 +1119,7 @@ app.addEventListener("change", (event) => {
     completeIntention();
     return;
   }
+  state.lastInteractionAt = Date.now();
   setIntentionCompletion(intentionId, checkbox.checked);
   syncGoogleTaskCompletion(intentionId, checkbox.checked);
   if (state.active) renderActive();
@@ -987,11 +1153,12 @@ document.addEventListener("visibilitychange", () => {
 if (state.mode === "iman") refreshTransitionHour();
 else if (state.active) renderActive();
 else renderHome();
+if (window.ZenFalahAndroid) saveState(false);
 setInterval(updateTimer, 1000);
 setInterval(refreshTransitionHour, 30_000);
 if (state.active) requestScreenWakeLock();
 
-if ("serviceWorker" in navigator) {
+if ("serviceWorker" in navigator && !window.ZenFalahAndroid) {
   window.addEventListener("load", () => {
     navigator.serviceWorker.register("./service-worker.js").catch(() => {
       showNotice("Offline support could not be enabled. The app will still work online.");
