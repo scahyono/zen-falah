@@ -27,6 +27,8 @@ ZenFalah is a doorway: a distillation that points back to prayer, wudu, family, 
 
 Sleep belongs to Taslīm: entrusting the day. The aim is no unclaimable moment, not no gap.
 
+Happiness- and "zen"-seeking apps treat family noise and interruptions as broken flow. ZenFalah flips that: caretaking and chores are the duty, interruptions are normalised without shame, and the goal is showing up rather than chasing a serene mood.
+
 ## The three acts
 
 ### Taslīm — entrusting
@@ -45,7 +47,7 @@ An agricultural word: tilling and splitting soil so crops yield. Qur'anic succes
 
 ## Product implications
 
-**Audience first:** ZenFalah is a personal tool first, written so it could travel. Arabic names may lead, with one quiet "About the language" view carrying glosses. No onboarding lecture. If it becomes a public product, revisit glosses, location settings, and onboarding then.
+**Audience:** intentional living and Muslim professionals. Īmān mode fills a rare gap — anchoring mundane duties directly into prayer windows, zero streaks, private effort. Standard mode, via the crescent toggle, is a screen-share-safe desk shield for corporate and mixed offices. It passes the habit-safety test and avoids uninstall, though it won't out-stick dedicated task lists or hard blockers on raw daily opens; in corporate life it protects individual attention rather than fixing broken team calendars. Arabic names may lead, with one quiet "About the language" view carrying glosses. No onboarding lecture.
 
 - **Home line: "To mend, to grow, or to let go?"** It does the framing in zero fields. "Grow" replaces hustle-coded "strive", closer to Falāḥ's agricultural sense — cultivating without guaranteeing the harvest. "Let go" stays last as a relief valve when tired. No per-intention metadata, no schema, no inference: mapping prayer to Taslīm or overdue work to Iṣlāḥ is illustrative prose, never app logic — an overdue task may need releasing, a missed prayer may need mending.
 - **Add the return.** A single low-friction "Drifted — return" tap during an intention, and a "Let go" ending beside "Complete", with equal visual weight. Returns are acknowledged in the moment and kept only in the private on-device counts below — never a streak or score. "Let go" never completes, deletes, or defers a Google Task: the task stays open in Google Tasks, is released locally for the rest of the day, and may resurface tomorrow only as the single suggested mend, without overdue guilt framing. Deleting or deferring happens explicitly in Google Tasks, via the edit link.
@@ -54,6 +56,9 @@ An agricultural word: tilling and splitting soil so crops yield. Qur'anic succes
 - **No productivity structure.** No levels, streaks, rankings, scores, or "achieve/unlock" language. Copy alone cannot override a timer plus completion list, so the structure itself must reward return and release equally with finishing.
 - **Honest settings.** Prayer times are currently calculated for Leuven, Europe/Brussels, MWL/UOIF by season, Shafi'i Asr. Label them calculated and possibly different from mosque timetables in the UI, not only the README; make location and method settings if the audience widens.
 - **Private by default.** State stays on-device; Google Tasks sync is opt-in. Say so in one line in-app.
+
+- **Illustrations:** soft architecture, geometry, or quiet nature — pointing upward rather than sideways, working across all duties in both modes, paired with discrete T0–T3 tint shifts at watermark-level contrast so the words stay loudest. Family/human sketches are warm short-term but risky for 24/7 ikhlāṣ: they encourage lingering, decay quickly, and mismatch solo or work tasks.
+- **AI, if any, stays invisible plumbing** — never a chatbot, coach, or auto-scheduler. Best uses: turning a messy brain dump into one concrete duty, adapting check-in windows to prayer/drift rhythms, generating a two-line evening reflection. No cloud privacy creep, scores, or UI bloat.
 
 ## Architecture: one engine, two layers
 
