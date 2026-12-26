@@ -97,6 +97,8 @@ Evening screens show no overdue tasks in either mode.
 
 **Fixed clock anchors:** for a human routine, 6–7 AM and 6–7 PM are the best year-round anchors in Belgium — they decouple from solar prayer times, which float independently. 6:00–7:00 AM is dark in winter (Fajr ~6:40) and sunlit in summer (Fajr ~3:20), still the cleanest slot for quiet dhikr/Qur'an before the day starts. 6:00–7:00 PM is night in winter (ʿIshāʾ ~6:45) and late afternoon in summer (sunset ~9:55), a hard stop for muḥāsaba before dinner. Keep 6–7 AM/PM as ZenFalah's fixed clock anchors; let shifting ṣalāh times float on their own.
 
+**Prayer banner state:** the banner shifts subtly from light green to light red if the current prayer is not checked done before its window ends — a quiet cue, not an alarm. Checking it done shifts the banner back to light green, whenever that happens: checking Fajr done after sunrise still turns it light green. Late and done is mended, not failed.
+
 **Window-gated intentions** (1–2 shown at a time, local-only):
 
 | Intention | Window | Guardrail |
