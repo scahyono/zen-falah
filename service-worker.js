@@ -1,4 +1,4 @@
-const CACHE_NAME = "zenfalah-static-v16";
+const CACHE_NAME = "zenfalah-static-v17";
 const APP_SHELL = [
   "./",
   "./index.html",

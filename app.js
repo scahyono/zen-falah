@@ -923,6 +923,7 @@ function transitionBannerMarkup() {
   if (state.mode !== "iman" || (!renderedTransitionWindow && !renderedPrayer)) return "";
   const wudu = state.intentions.find((item) => item.text.toLowerCase() === "keep wudu");
   const prayerIntention = renderedPrayer && state.intentions.find((item) => item.id === renderedPrayer.key);
+  const prayerOverdue = renderedPrayer?.ended && !state.completedIntentions.includes(renderedPrayer.key);
   const showPrayer = prayerIntention && wudu && state.completedIntentions.includes(wudu.id);
   const intention = showPrayer ? prayerIntention : wudu;
   const isActive = intention && state.active?.id === intention.id;
@@ -937,7 +938,7 @@ function transitionBannerMarkup() {
       : `${renderedPrayer.name} · ${LeuvenPrayerTimes.formatTime(renderedPrayer.start)} until ${LeuvenPrayerTimes.formatTime(renderedPrayer.end)}`
     : "";
   return `
-    <div class="transition-banner">
+    <div class="transition-banner${prayerOverdue ? " is-prayer-overdue" : ""}">
       ${intention ? `<input class="transition-banner-checkbox" type="checkbox" data-intention-id="${escapeHTML(intention.id)}" aria-label="${isDone ? "Mark as not done" : "Mark as done"}: ${escapeHTML(intention.text)}"${isDone ? " checked" : ""}>` : ""}
       <button class="transition-banner-start" type="button" data-action="${showPrayer ? "start-prayer" : "start-wudu"}"${showPrayer ? ` data-id="${escapeHTML(intention.id)}"` : ""}${startDisabled ? " disabled" : ""}>
         <span class="transition-banner-copy">

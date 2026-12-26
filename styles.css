@@ -121,6 +121,9 @@ button { color: inherit; }
   transition: background .18s ease, border-color .18s ease, transform .18s ease;
 }
 .transition-banner:hover { border-color: #bdcbb9; background: #e7eee4; }
+.transition-banner.is-prayer-overdue { border-color: #ebd2ce; background: #faeae7; }
+.transition-banner.is-prayer-overdue:hover { border-color: #debdb8; background: #f6e2df; }
+.is-prayer-overdue .transition-banner-label, .is-prayer-overdue .transition-banner-detail { color: #795c59; }
 .transition-banner-checkbox { width: 18px; height: 18px; flex: 0 0 auto; margin: 0; accent-color: var(--green); cursor: pointer; }
 .transition-banner-start {
   min-width: 0;

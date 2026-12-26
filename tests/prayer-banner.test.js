@@ -258,10 +258,16 @@ test("Fajr remains marked as ended until Dhuhr and wudu resets take precedence",
   view.click("start-wudu");
   view.click("complete");
   assert.match(view.app.innerHTML, /data-action="start-prayer" data-id="prayer-2026-01-15-fajr"/);
+  assert.doesNotMatch(view.app.innerHTML, /is-prayer-overdue/);
   clock.now = Date.parse("2026-01-15T07:37:00Z");
   view.refresh();
   assert.match(view.app.innerHTML, /Fajr · ended at 08:37/);
   assert.match(view.app.innerHTML, /data-action="start-prayer" data-id="prayer-2026-01-15-fajr"/);
+  assert.match(view.app.innerHTML, /transition-banner is-prayer-overdue/);
+  view.check("prayer-2026-01-15-fajr", true);
+  assert.doesNotMatch(view.app.innerHTML, /is-prayer-overdue/);
+  view.check("prayer-2026-01-15-fajr", false);
+  assert.match(view.app.innerHTML, /transition-banner is-prayer-overdue/);
 
   view.value('getTransitionWindowKey = () => "2026-01-15-18"');
   view.refresh();
@@ -269,7 +275,20 @@ test("Fajr remains marked as ended until Dhuhr and wudu resets take precedence",
   clock.now = Date.parse("2026-01-15T11:52:00Z");
   view.refresh();
   assert.match(view.app.innerHTML, /Dhuhr · 12:52 until 14:45/);
-  assert.doesNotMatch(view.app.innerHTML, /Fajr · ended/);
+  assert.doesNotMatch(view.app.innerHTML, /Fajr · ended|is-prayer-overdue/);
+});
+
+test("the banner follows Fajr completion even while Keep wudu is the action", () => {
+  const storage = {};
+  const clock = { now: Date.parse("2026-01-15T07:37:00Z") };
+  let view = createImanApp(storage, clock);
+  assert.match(view.app.innerHTML, /data-action="start-wudu"/);
+  assert.match(view.app.innerHTML, /transition-banner is-prayer-overdue/);
+  view.check("prayer-2026-01-15-fajr", true);
+  assert.doesNotMatch(view.app.innerHTML, /is-prayer-overdue/);
+  view = createImanApp(storage, clock);
+  assert.match(view.app.innerHTML, /data-action="start-wudu"/);
+  assert.doesNotMatch(view.app.innerHTML, /is-prayer-overdue/);
 });
 
 test("new Leuven day creates new tasks while preserving the previous Isha overnight", () => {

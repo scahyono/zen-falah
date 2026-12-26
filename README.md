@@ -6,7 +6,9 @@ Instant calm and forward momentum through a simple, focused intention timer.
 
 The crescent mode toggle opens Iman mode; Standard mode is the default. Prayer times use Leuven coordinates and the Europe/Brussels time zone: Muslim World League in standard time and UOIF (12° Fajr and Isha) during daylight saving time, with Shafi'i Asr. Sunrise marks the end of Fajr. Isha is shown until the next Fajr. Times are calculated using [Adhan JS](https://github.com/batoulapps/adhan-js), including its middle-of-the-night high-latitude safeguard, and may differ from local mosque timetables.
 
-In Iman mode, the five daily prayers appear in saved intentions and can be completed early. After “Keep wudu” is complete, the banner shows the corresponding prayer; completed prayers remain completed when their time starts. Use the banner checkbox to complete its intention, including while its timer is running. Fajr remains on the banner as ended after sunrise until Dhuhr.
+In Iman mode, the five daily prayers appear in saved intentions and can be completed early. After “Keep wudu” is complete, the banner shows the corresponding prayer; completed prayers remain completed when their time starts. Use the banner checkbox to complete its intention, including while its timer is running.
+
+The banner stays light green unless the displayed prayer’s window has ended and the prayer is unchecked, even while “Keep wudu” is the action. For example, unchecked Fajr turns the banner light red at sunrise. It returns to green as soon as you check Fajr done or Dhuhr begins.
 
 Synced Google Tasks have an edit icon that opens the original task in Google Tasks, where its details and recurrence can be edited. Older cached tasks may need to be synced again to obtain an edit link.
 
