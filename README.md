@@ -12,7 +12,9 @@ The banner stays light green unless the displayed prayer’s window has ended an
 
 Synced Google Tasks have an edit icon that opens the original task in Google Tasks, where its details and recurrence can be edited. Older cached tasks may need to be synced again to obtain an edit link.
 
-Star saved intentions to keep them at the top of the list. Stars are saved on this device, including for synced Google Tasks.
+Completed intentions disappear from the saved list after the local calendar day on which they were completed. The list stays open while you manage checkboxes, stars, or Google Tasks, and closes when you start focusing.
+
+Star up to three saved intentions to keep them at the top of the list. Stars are saved on this device, including for synced Google Tasks. Completing a starred intention does not free its slot that day; unstar it manually, or wait until the next day when it is hidden and automatically unstarred.
 
 ## Native Android preview
 

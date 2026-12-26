@@ -20,7 +20,13 @@ function createApp(storage, clock, getCurrent = () => prayerTimes.getCurrent(new
         classList: { add() {}, remove() {} },
         setAttribute(name, value) { this.attributes[name] = value; },
         addEventListener(event, handler) { this.handlers[event] = handler; },
-        querySelector() { return selector === "#tasks-authorize" ? { textContent: "" } : null; },
+        querySelector(childSelector) {
+          if (selector === "#tasks-authorize") return { textContent: "" };
+          if (selector === "#app" && childSelector === ".saved-list") {
+            return { hidden: this.innerHTML.includes('<div class="saved-list" hidden>') };
+          }
+          return null;
+        },
         querySelectorAll() { return []; },
       });
     }
@@ -62,7 +68,7 @@ function createApp(storage, clock, getCurrent = () => prayerTimes.getCurrent(new
     value: (expression) => vm.runInContext(expression, context),
     refresh: () => vm.runInContext("refreshTransitionHour()", context),
     click: (action, id) => element("#app").handlers.click({
-      target: { closest: () => ({ dataset: { action, id } }) },
+      target: { closest: () => ({ dataset: { action, id }, setAttribute() {} }) },
     }),
     check: (id, checked) => element("#app").handlers.change({
       target: { closest: () => ({ dataset: { intentionId: id }, checked }) },
@@ -365,6 +371,92 @@ test("stars sort saved and Google intentions first and persist across reloads an
   view = createImanApp(storage, clock);
   assert.equal(view.value('state.starredIntentions.includes("local")'), false);
   assert.equal(view.value('state.starredIntentions.includes("google:list:1")'), true);
+});
+
+test("saved intentions hide old completions and unstar them at the local day boundary", () => {
+  const clock = { now: new Date(2026, 0, 15, 23, 59).getTime() };
+  const storage = {};
+  const view = createApp(storage, clock);
+  view.value(`state.intentions.push(
+    { id: "local", text: "Local task" },
+    { id: "unfinished", text: "Unfinished task" }
+  ); todayGoogleTasks = [{ id: "google:list:1", text: "Google task", googleTask: true, dueDate: null }];
+  renderHome();`);
+  view.click("toggle-saved");
+  view.click("toggle-star", "local");
+  view.click("toggle-star", "google:list:1");
+  view.check("local", true);
+  view.check("google:list:1", true);
+  assert.match(view.app.innerHTML, /aria-expanded="true"/);
+  assert.match(view.app.innerHTML, /Local task/);
+  assert.match(view.app.innerHTML, /Google task/);
+  assert.equal(view.value("state.starredIntentions.length"), 2);
+
+  clock.now = new Date(2026, 0, 16, 0, 0).getTime();
+  view.value("updateTimer()");
+  assert.match(view.app.innerHTML, /aria-expanded="true"/);
+  assert.doesNotMatch(view.app.innerHTML, /Local task|Google task/);
+  assert.match(view.app.innerHTML, /Unfinished task/);
+  assert.equal(view.value("state.starredIntentions.length"), 0);
+  assert.equal(JSON.parse(storage["zenfalah-state-v1"]).starredIntentions.length, 0);
+  assert.equal(view.value('state.completedIntentions.includes("local")'), true);
+});
+
+test("only three intentions can be starred until one is unstarred, including completed stars", () => {
+  const clock = { now: new Date(2026, 0, 15, 12).getTime() };
+  const storage = {};
+  let view = createApp(storage, clock);
+  view.value(`state.intentions.push(...["a", "b", "c", "d"].map((id) => ({ id, text: id }))); renderHome(true);`);
+  for (const id of ["a", "b", "c"]) view.click("toggle-star", id);
+  view.check("a", true);
+  view.click("toggle-star", "d");
+  assert.match(view.notice.textContent, /up to three/);
+  assert.equal(view.value('state.starredIntentions.includes("d")'), false);
+  assert.match(view.app.innerHTML, /aria-expanded="true"/);
+  view = createApp(storage, clock);
+  view.click("toggle-star", "a");
+  view.click("toggle-star", "d");
+  assert.equal(view.value("state.starredIntentions.length"), 3);
+  assert.equal(view.value('state.starredIntentions.includes("d")'), true);
+});
+
+test("saved list remains open through management and refreshes but closes when focus starts", async () => {
+  const view = createApp({}, { now: new Date(2026, 0, 15, 12).getTime() });
+  view.value(`state.intentions.push({ id: "local", text: "Local task" }); renderHome();`);
+  view.click("toggle-saved");
+  view.check("local", true);
+  assert.match(view.app.innerHTML, /aria-expanded="true"/);
+  view.check("local", false);
+  view.click("edit-task-unavailable");
+  assert.match(view.app.innerHTML, /aria-expanded="true"/);
+  view.value(`listAllGooglePages = async () => []; cacheDueTasks = async () => {};`);
+  await view.value("syncDueGoogleTasks()");
+  assert.match(view.app.innerHTML, /aria-expanded="true"/);
+  view.click("start-saved", "local");
+  assert.match(view.app.innerHTML, /class="active-view"/);
+  view.click("reset");
+  assert.match(view.app.innerHTML, /aria-expanded="false"/);
+});
+
+test("sync hides remote tasks completed before today without hiding today's completions", async () => {
+  const clock = { now: new Date(2026, 0, 15, 12).getTime() };
+  const view = createApp({}, clock);
+  const old = new Date(2026, 0, 14, 12).toISOString();
+  const today = new Date(2026, 0, 15, 1).toISOString();
+  view.value(`
+    listAllGooglePages = async (url) => String(url).includes("/users/@me/lists")
+      ? [{ id: "list" }]
+      : [
+        { id: "old", title: "Old completion", status: "completed", completed: "${old}" },
+        { id: "today", title: "Today completion", status: "completed", completed: "${today}" },
+        { id: "open", title: "Open task", status: "needsAction" }
+      ];
+    cacheDueTasks = async () => {};
+  `);
+  await view.value("syncDueGoogleTasks()");
+  assert.doesNotMatch(view.app.innerHTML, /Old completion/);
+  assert.match(view.app.innerHTML, /Today completion/);
+  assert.match(view.app.innerHTML, /Open task/);
 });
 
 test("sync preserves Google's task web link in the cache and edit button", async () => {

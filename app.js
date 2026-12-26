@@ -24,6 +24,7 @@ const GOOGLE_TASKS_SCOPE = "https://www.googleapis.com/auth/tasks";
 const TASKS_DB_NAME = "zenfalah-google-tasks";
 const TASKS_STORE_NAME = "dailyTasks";
 const DAILY_PRAYERS = ["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"];
+const MAX_STARRED_INTENTIONS = 3;
 const afrobeatLoop = {
   bpm: 100,
   steps: 16,
@@ -88,6 +89,8 @@ let googleTokenClient = null;
 let googleTasksAccessToken = null;
 let googleIdentityScriptPromise = null;
 let todayGoogleTasks = [];
+let savedListIsOpen = false;
+let currentLocalDate = getLocalDateKey();
 let renderedTransitionWindow = null;
 let renderedPrayer = null;
 let renderedPrayerSchedule = null;
@@ -853,12 +856,29 @@ function completedToday() {
   }).length;
 }
 
-function renderHome(savedListOpen = false) {
+function completedBeforeToday(id, today) {
+  const change = state.completionChanges[id];
+  return state.completedIntentions.includes(id) && change?.done && change.changedAt > 0
+    && getLocalDateKey(new Date(change.changedAt)) < today;
+}
+
+function removeExpiredStars(today) {
+  const stars = state.starredIntentions.filter((id) => !completedBeforeToday(id, today));
+  if (stars.length === state.starredIntentions.length) return;
+  state.starredIntentions = stars;
+  saveState(false);
+}
+
+function renderHome(savedListOpen = savedListIsOpen) {
+  savedListIsOpen = savedListOpen;
   refreshAndroidSettings();
+  const today = getLocalDateKey();
+  removeExpiredStars(today);
   const completedCount = completedToday();
   const savedIntentions = [...state.intentions.filter((item) => state.mode === "iman"
     ? !item.prayerDate || item.prayerDate === renderedPrayerDate
     : !item.prayerDate && item.text.toLowerCase() !== "keep wudu"), ...todayGoogleTasks]
+    .filter((item) => !completedBeforeToday(item.id, today))
     .reverse()
     .sort((a, b) => Number(state.starredIntentions.includes(b.id)) - Number(state.starredIntentions.includes(a.id))
       || getIntentionSortOrder(a) - getIntentionSortOrder(b));
@@ -1010,6 +1030,12 @@ function formatDuration(milliseconds) {
 }
 
 function updateTimer() {
+  const today = getLocalDateKey();
+  if (today !== currentLocalDate) {
+    currentLocalDate = today;
+    removeExpiredStars(today);
+    if (!state.active) renderHome();
+  }
   const timer = document.querySelector("#timer-value");
   if (timer && state.active) timer.textContent = formatDuration(Date.now() - state.active.startedAt);
 }
@@ -1024,6 +1050,7 @@ function startIntention(text, existingId) {
     if (!saved) state.intentions.push({ id, text: intention, createdAt: Date.now() });
   }
   state.active = { id, text: intention, startedAt: Date.now() };
+  savedListIsOpen = false;
   state.lastInteractionAt = Date.now();
   setIntentionCompletion(id, false);
   renderActive();
@@ -1061,6 +1088,7 @@ app.addEventListener("click", (event) => {
     case "toggle-saved": {
       const list = app.querySelector(".saved-list");
       list.hidden = !list.hidden;
+      savedListIsOpen = !list.hidden;
       button.setAttribute("aria-expanded", String(!list.hidden));
       break;
     }
@@ -1071,6 +1099,10 @@ app.addEventListener("click", (event) => {
     }
     case "toggle-star": {
       const { id } = button.dataset;
+      if (!state.starredIntentions.includes(id) && state.starredIntentions.length >= MAX_STARRED_INTENTIONS) {
+        showNotice("You can star up to three intentions. Unstar one to make room.");
+        break;
+      }
       state.starredIntentions = state.starredIntentions.includes(id)
         ? state.starredIntentions.filter((starredId) => starredId !== id)
         : [...state.starredIntentions, id];
