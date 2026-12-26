@@ -51,7 +51,7 @@ An agricultural word: tilling and splitting soil so crops yield. Qur'anic succes
 
 - **Home line: "To mend, to grow, or to let go?"** It does the framing in zero fields. "Grow" replaces hustle-coded "strive", closer to Falāḥ's agricultural sense — cultivating without guaranteeing the harvest. "Let go" stays last as a relief valve when tired. No per-intention metadata, no schema, no inference: mapping prayer to Taslīm or overdue work to Iṣlāḥ is illustrative prose, never app logic — an overdue task may need releasing, a missed prayer may need mending.
 - **Add the return.** A single low-friction "Drifted — return" tap during an intention, and a "Let go" ending beside "Complete", with equal visual weight. Returns are acknowledged in the moment and kept only in the private on-device counts below — never a streak or score. "Let go" never completes, deletes, or defers a Google Task: the task stays open in Google Tasks, is released locally for the rest of the day, and may resurface tomorrow only as the single suggested mend, without overdue guilt framing. Deleting or deferring happens explicitly in Google Tasks, via the edit link.
-- **Protect the toothbrush rhythm.** Twice daily, thirty seconds, opening it never feels like work. The 6 AM / 6 PM "Keep wudu" banner and prayer windows stay visually separate from the Google Tasks backlog — never checkboxes you fail — and an evening check-in must not open onto unfinished tasks. Without a cue, the rhythm depends on memory — but a static PWA has no push backend and mobile browsers limit local notifications, so the realistic cue is a calendar entry or OS alarm at the transition hours, with in-app banners as best-effort support.
+- **Protect the toothbrush rhythm.** Twice daily, thirty seconds, opening it never feels like work. The 6–7 AM / 6–7 PM "Keep wudu" banner and prayer windows stay visually separate from the Google Tasks backlog — never checkboxes you fail — and an evening check-in must not open onto unfinished tasks. Without a cue, the rhythm depends on memory — but a static PWA has no push backend and mobile browsers limit local notifications, so the realistic cue is a calendar entry or OS alarm at the transition hours, with in-app banners as best-effort support.
 - **One thing to mend, not the backlog.** Synced overdue/today tasks surface as a single suggested next step, not an accusatory list.
 - **No productivity structure.** No levels, streaks, rankings, scores, or "achieve/unlock" language. Copy alone cannot override a timer plus completion list, so the structure itself must reward return and release equally with finishing.
 - **Honest settings.** Prayer times are currently calculated for Leuven, Europe/Brussels, MWL/UOIF by season, Shafi'i Asr. Label them calculated and possibly different from mosque timetables in the UI, not only the README; make location and method settings if the audience widens.
@@ -83,7 +83,7 @@ An agricultural word: tilling and splitting soil so crops yield. Qur'anic succes
 | Finish | "Complete" | "Done — ask acceptance" (fade: Alḥamdulillāh · Rabbanā taqabbal minnā) |
 | Release | "Let go" | "Leave to God" |
 | Counter | "Sessions" — private log, not a score | "Muḥāsaba" — counted as witness, not worth |
-| Transition cue | Hidden (optional quiet 6 AM / 6 PM reset) | "Keep wudu" banner (6 AM / 6 PM) + Leuven calculated prayer windows, labelled calculated |
+| Transition cue | Hidden (optional quiet 6–7 AM / 6–7 PM reset) | "Keep wudu" banner (6–7 AM / 6–7 PM) + Leuven calculated prayer windows, labelled calculated |
 | Evening screen | "Rest. Tomorrow waits." | "Rest in His mercy. Tomorrow is His." |
 | About anchors | Zen self-return; cheng; Taslīm / Iṣlāḥ / Falāḥ as acts (Q 87:14, 91:9) | Ikhlāṣ, muḥāsaba, qabūl (Q 4:65, 23:1–9, 2:127, 67:2) |
 
@@ -94,6 +94,8 @@ Evening screens show no overdue tasks in either mode.
 ### Īmān layer detail
 
 **Primary anchor:** the five daily ṣalāh (farḍ first, calculated for Leuven and labelled calculated) stay visually primary and separate from Google Tasks.
+
+**Fixed clock anchors:** for a human routine, 6–7 AM and 6–7 PM are the best year-round anchors in Belgium — they decouple from solar prayer times, which float independently. 6:00–7:00 AM is dark in winter (Fajr ~6:40) and sunlit in summer (Fajr ~3:20), still the cleanest slot for quiet dhikr/Qur'an before the day starts. 6:00–7:00 PM is night in winter (ʿIshāʾ ~6:45) and late afternoon in summer (sunset ~9:55), a hard stop for muḥāsaba before dinner. Keep 6–7 AM/PM as ZenFalah's fixed clock anchors; let shifting ṣalāh times float on their own.
 
 **Window-gated intentions** (1–2 shown at a time, local-only):
 
